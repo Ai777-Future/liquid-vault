@@ -1279,11 +1279,24 @@ body.lib-on .lib-pager.has{display:flex}
 #chatModal .chat-head-actions .phi-btn:hover{background:var(--hover);color:var(--text)}
 #chatModal .chat-head-actions .phi-btn svg{width:20px;height:20px;vertical-align:0 !important}
 
-#chatModal .chat-msgs{gap:2px;padding:14px 14px 10px;background-color:var(--bg);background-image:radial-gradient(color-mix(in srgb,var(--text) 7%,transparent) 1px,transparent 1.3px);background-size:22px 22px}
+#chatModal .chat-msgs{gap:2px;padding:14px 14px 10px;background-color:var(--cw-color,var(--bg));background-image:var(--cw-img,radial-gradient(color-mix(in srgb,var(--text) 7%,transparent) 1px,transparent 1.3px));background-size:var(--cw-size,22px 22px)}
 #chatModal .chat-msg{max-width:min(76%,580px);gap:2px;margin-bottom:6px}
 #chatModal .chat-bubble{padding:6px 10px 5px;border-radius:12px 12px 12px 3px;font-size:14.5px;line-height:1.42;box-shadow:0 1px 1px rgba(0,0,0,.16);position:relative;word-break:break-word}
-#chatModal .chat-msg.mine .chat-bubble{background:#2158d6 !important;border:0;border-radius:12px 12px 3px 12px;color:#fff;box-shadow:0 1px 1px rgba(0,0,0,.2)}
-html[data-theme="dark"] #chatModal .chat-msg.mine .chat-bubble{background:#1c46ad !important}
+#chatModal .chat-msg.mine .chat-bubble{background:var(--ct-mine,#2158d6) !important;border:0;border-radius:12px 12px 3px 12px;color:#fff;box-shadow:0 1px 1px rgba(0,0,0,.2)}
+html[data-theme="dark"] #chatModal .chat-msg.mine .chat-bubble{background:var(--ct-mine-d,#1c46ad) !important}
+.chat-sys{display:flex;justify-content:center;margin:8px 0}
+.chat-sys span{font-size:12px;color:var(--text2);background:var(--card);border:1px solid var(--border);border-radius:999px;padding:4px 14px;text-align:center;max-width:90%}
+.ct-prev{border:1px solid var(--border);border-radius:14px;height:150px;padding:14px;display:flex;flex-direction:column;gap:8px;justify-content:center;overflow:hidden}
+.ct-prev .b{max-width:70%;padding:7px 11px;border-radius:12px;font-size:13.5px}
+.ct-prev .b.in{align-self:flex-start;background:var(--card);border:1px solid var(--border);color:var(--text)}
+.ct-prev .b.out{align-self:flex-end;color:#fff;background:var(--ct-mine)}
+html[data-theme="dark"] .ct-prev .b.out{background:var(--ct-mine-d)}
+.ct-sw{display:flex;gap:10px;flex-wrap:wrap}
+.ct-sw button{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.ct-sw button.on{border-color:var(--text);box-shadow:0 0 0 3px var(--bg2) inset}
+.ct-walls{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.ct-wall{border:2px solid var(--border);border-radius:12px;height:72px;cursor:pointer;display:flex;align-items:flex-end;padding:6px 8px;font-size:11.5px;font-weight:600;color:var(--text);text-align:left}
+.ct-wall.on{border-color:var(--btn)}
 #chatModal .chat-who{display:block;font-size:12.5px;font-weight:700;margin-bottom:2px;line-height:1.2}
 #chatModal .chat-foot{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin:3px -2px -1px 14px;font-size:11px;line-height:1;color:var(--text3);user-select:none}
 #chatModal .chat-msg.mine .chat-foot,#chatModal .chat-msg.mine .chat-tick{color:rgba(255,255,255,.75)}
@@ -1305,10 +1318,6 @@ html[data-theme="dark"] #chatModal .chat-msg.mine .chat-bubble{background:#1c46a
 .cp-btn{flex:none;width:38px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--text2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:color .15s,background .15s;font:700 12px var(--code)}
 .cp-btn:hover{color:var(--text);background:var(--hover)}
 .cp-btn svg{display:block}
-.cp-mic{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.cp-mic.rec{color:#fff;background:var(--red);animation:vmPulse 1.2s ease-in-out infinite}
-@keyframes vmPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--red) 50%,transparent)}50%{box-shadow:0 0 0 7px transparent}}
-.chat-tools .cp-lang{width:30px;font-size:10.5px;font-weight:700;letter-spacing:.3px}
 .chat-send{flex:none;width:48px;height:48px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--btn);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px color-mix(in srgb,var(--btn) 38%,transparent);transition:background .15s,transform .1s}
 .chat-send:hover{background:var(--btn-h)}
 .chat-send:active{transform:scale(.94)}
@@ -2193,8 +2202,6 @@ html[data-theme="dark"] #chatModal .chat-msg.mine .chat-bubble{background:#1c46a
               <button type="button" class="cp-btn" title="Emoji" onclick="chatToggleEmoji()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg></button>
               <textarea class="form-input" id="chatInput" rows="1" placeholder="Message" title="Enter to send, Shift+Enter for new line, ``` for code" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();chatSend();}" oninput="chatAutoGrow()"></textarea>
               <div class="chat-tools">
-                <button type="button" class="cp-btn cp-mic" id="chatMicBtn" title="Hold to speak. Tap once to keep listening, tap again to stop." aria-label="Voice typing" onpointerdown="vmDown(event)" onpointerup="vmUp(event)" onpointercancel="vmUp(event)" oncontextmenu="return false" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();VM.on?vmStop():vmStart();}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg></button>
-                <button type="button" class="cp-btn cp-lang" id="chatLangBtn" onclick="vmToggleLang()" title="Voice language (EN / HI)">EN</button>
                 <label class="cp-btn" title="Attach a code file (max 300 KB)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg><input type="file" hidden onchange="chatPickFile(event)" accept=".liquid,.js,.css,.json,.html,.txt,.md,.scss,.ts,.jsx,.tsx,.xml,.yml,.yaml,text/*" /></label>
                 <label class="cp-btn" title="Send an image (PNG, JPG, WEBP, GIF, max 3 MB)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><input type="file" hidden onchange="chatPickImageEv(event)" accept="image/png,image/jpeg,image/webp,image/gif" /></label>
                 <button type="button" class="cp-btn cp-code" title="Insert a code block" onclick="chatInsertCode()">&lt;/&gt;</button>
@@ -2220,6 +2227,25 @@ html[data-theme="dark"] #chatModal .chat-msg.mine .chat-bubble{background:#1c46a
 </div>
 
 <!-- REPORT MESSAGE MODAL -->
+<!-- CHAT THEME MODAL -->
+<div id="chatThemeModal" style="display:none" class="modal-overlay">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <div class="modal-ic"><i class="ti ti-palette"></i></div><div class="modal-ttl-wrap"><div class="modal-title">Chat Theme</div><div class="modal-sub">Both of you will see this theme in this chat.</div></div>
+      <button class="modal-close" onclick="closeModal('chatThemeModal')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group full"><div class="ct-prev" id="ctPrev"><div class="b in">Hey, how is it going?</div><div class="b out">All good. Do you like this theme?</div></div></div>
+      <div class="form-group full"><label class="form-label">Bubble color</label><div class="ct-sw" id="ctSwatches"></div></div>
+      <div class="form-group full"><label class="form-label">Wallpaper</label><div class="ct-walls" id="ctWalls"></div></div>
+    </div>
+    <div class="modal-footer" style="display:flex;gap:10px;justify-content:flex-end;padding:14px 20px">
+      <button class="btn btn-ghost" onclick="chatThemeSave(true)">Reset to default</button>
+      <button class="btn-save" id="chatThemeBtn" onclick="chatThemeSave(false)">Apply</button>
+    </div>
+  </div>
+</div>
+
 <div id="chatReportModal" style="display:none" class="modal-overlay">
   <div class="modal" style="max-width:440px">
     <div class="modal-header">
@@ -3551,6 +3577,7 @@ function chatDayLabel(ts) {
 function chatSnippet(m) {
   if (!m) return '';
   if (m.deleted_at) return 'This message was unsent';
+  if (chatIsThemeMsg(m)) return 'Chat theme changed';
   if (m.body) return String(m.body).replace(/\s+/g, ' ').trim().slice(0, 120);
   if (m.card) return '[section] ' + (m.card.name || '');
   if (m.image_path) return '[image]';
@@ -3656,7 +3683,6 @@ async function chatStart() {
 }
 
 function chatStop() {
-  try { vmStop(true); } catch (e) {}
   clearInterval(chatTimer);
   clearTimeout(chatRefreshTimer);
   if (chatChan) { sb.removeChannel(chatChan); chatChan = null; }
@@ -3664,7 +3690,7 @@ function chatStop() {
   chatAttach = null; chatCard = null; chatReply = null; chatEditing = null; chatClearImage();
   chatBlocked = new Set(); chatReacts = {}; chatHist = {}; chatArch = {}; chatReplyCache = {}; chatTabSel = 'mine';
   chatOpenTok++;
-  closeModal('chatModal'); closeModal('chatGroupModal'); closeModal('chatReportModal');
+  closeModal('chatModal'); closeModal('chatGroupModal'); closeModal('chatReportModal'); closeModal('chatThemeModal');
   chatMenuClose();
   chatBadge();
   try { callStop(); } catch (e) {}
@@ -3770,7 +3796,7 @@ function chatRenderList() {
     return `<div class="chat-row${active ? ' active' : ''}" data-uid="${ou || ''}" onclick="chatOpenConv('${c._kind}','${c.id}')">
       <div class="cr-av"><span class="avatar ${lvAvClass(c.id)}">${isG ? '<i class="ti ti-users"></i>' : esc(lvInit(chatTitle(c)))}</span>${(!isG && ou) ? `<span class="pdot${isOnline(ou) ? ' on' : ''}"></span>` : ''}</div>
       <div class="chat-row-top"><span class="chat-row-name">${esc(chatTitle(c))}${muted}</span>${u ? `<span class="bin-count" style="display:flex">${u}</span>` : ''}</div>
-      <div class="chat-row-prev">${esc(c.last_preview || 'No messages yet')}</div>
+      <div class="chat-row-prev">${esc(String(c.last_preview || '').startsWith(CT_PREFIX) ? 'Chat theme changed' : (c.last_preview || 'No messages yet'))}</div>
       <div class="chat-row-time">${c.last_preview ? chatTime(c.last_message_at) : ''}</div>
     </div>`;
   }).join('');
@@ -3808,6 +3834,8 @@ async function chatOpenConv(kind, id, opt) {
   document.getElementById('chatInput').value = ''; chatAutoGrow();
   chatRenderAttach(); chatRenderBanner();
   document.getElementById('chatWrap').classList.add('open');
+  chatThemeApply(null);
+  if (kind === 'dm') chatThemeLoad(c.id, tok);
   document.getElementById('chatHeadTitle').textContent = chatTitle(c);
   document.getElementById('chatMsgsEl').innerHTML = '<div class="bin-empty">Loading...</div>';
   const ok = await chatLoadLatest(tok, true);
@@ -4004,6 +4032,7 @@ function chatHeadMenu(ev) {
     items.push({ t: 'Group info and members', f: () => chatGroupInfo() });
   } else if (member) {
     const o = presOther(chatActive), b = chatBlocked.has(o);
+    items.push({ t: 'Chat theme', f: () => chatThemeOpen() });
     items.push({ t: b ? 'Unblock ' + chatNm(o) : 'Block ' + chatNm(o), d: !b, f: () => chatToggleBlock(o) });
     items.push({ t: 'Delete chat', d: true, f: () => chatDeleteChat() });
   } else if (can('delete_conversations')) {
@@ -4156,6 +4185,7 @@ function chatTicksRefresh() {
 const CHAT_WHO_COL = ['#0891b2','#7c3aed','#d97706','#059669','#db2777','#2563eb','#ea580c'];
 function chatWhoColor(id){ let h = 0; String(id || '').split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return CHAT_WHO_COL[h % CHAT_WHO_COL.length]; }
 function chatMsgHtml(m, member) {
+  if (chatIsThemeMsg(m)) return chatThemeLineHtml(m);
   const mine = member && m.sender_id === currentUser.id;
   const del = !!m.deleted_at;
   const canSee = can('view_unsent');
@@ -4310,7 +4340,7 @@ function chatMsgMenu(ev, id) {
   const m = chatMsgById(id);
   if (!m || !chatActive) return;
   const member = chatIsMember(chatActive), mine = member && m.sender_id === currentUser.id, del = !!m.deleted_at;
-  if (del) return;
+  if (del || chatIsThemeMsg(m)) return;
   const items = [];
   if (member) items.push({ t: 'Reply', f: () => chatStartReply(id) });
   if (m.body) items.push({ t: 'Copy text', f: () => navigator.clipboard.writeText(m.body).then(() => showToast('Copied!')) });
@@ -4367,6 +4397,7 @@ async function chatSaveEdit() {
   if (!chatEditing || chatSending) return;
   const ta = document.getElementById('chatInput');
   const body = ta.value.trim();
+  if (body.startsWith(CT_PREFIX)) { showToast('This text is reserved for the system', 'warn'); return; }
   const id = chatEditing.id, m = chatMsgById(id);
   if (!m) return;
   if (body === (m.body || '')) { chatCancelMode(); return; }
@@ -4383,93 +4414,96 @@ async function chatSaveEdit() {
 }
 
 // ---------- send ----------
-// ---------- Voice typing: hold the mic to dictate into the message box ----------
-const VM = { rec: null, on: false, latched: false, t0: 0, base: '', lang: 'en-IN', ignoreUp: false, stopping: false };
-try { VM.lang = localStorage.getItem('lv-voice-lang') || 'en-IN'; } catch (e) {}
-const VM_ANDROID = /Android/i.test(navigator.userAgent);
-function vmSupported(){ return window.SpeechRecognition || window.webkitSpeechRecognition; }
-function vmLangLabel(){ const e = document.getElementById('chatLangBtn'); if (e) e.textContent = VM.lang === 'hi-IN' ? 'HI' : 'EN'; }
-function vmToggleLang(){
-  vmStop(true);
-  VM.lang = VM.lang === 'hi-IN' ? 'en-IN' : 'hi-IN';
-  try { localStorage.setItem('lv-voice-lang', VM.lang); } catch (e) {}
-  vmLangLabel();
-  showToast('Voice language: ' + (VM.lang === 'hi-IN' ? 'Hindi' : 'English (India)'));
+// ---------- Chat theme: one shared theme per one-to-one chat ----------
+const CT_PREFIX = '@@theme@@';
+const CT_COLORS = [
+  { k: 'blue',   n: 'Blue',   l: '#2158d6', d: '#1c46ad' },
+  { k: 'green',  n: 'Green',  l: '#15803d', d: '#166534' },
+  { k: 'teal',   n: 'Teal',   l: '#0f766e', d: '#115e59' },
+  { k: 'purple', n: 'Purple', l: '#7c3aed', d: '#6d28d9' },
+  { k: 'pink',   n: 'Pink',   l: '#db2777', d: '#be185d' },
+  { k: 'orange', n: 'Orange', l: '#c2410c', d: '#9a3412' },
+  { k: 'red',    n: 'Red',    l: '#b91c1c', d: '#991b1b' },
+  { k: 'slate',  n: 'Slate',  l: '#475569', d: '#334155' }
+];
+const CT_WALLS = [
+  { k: 'default', n: 'Dots',     c: 'var(--bg)', i: 'radial-gradient(color-mix(in srgb,var(--text) 7%,transparent) 1px,transparent 1.3px)', s: '22px 22px' },
+  { k: 'plain',   n: 'Plain',    c: 'var(--bg)', i: 'none', s: 'auto' },
+  { k: 'ocean',   n: 'Ocean',    c: 'color-mix(in srgb,#0ea5e9 12%,var(--bg))', i: 'linear-gradient(160deg,color-mix(in srgb,#0ea5e9 24%,transparent),transparent 65%)', s: 'auto' },
+  { k: 'forest',  n: 'Forest',   c: 'color-mix(in srgb,#16a34a 12%,var(--bg))', i: 'linear-gradient(160deg,color-mix(in srgb,#16a34a 24%,transparent),transparent 65%)', s: 'auto' },
+  { k: 'sunset',  n: 'Sunset',   c: 'var(--bg)', i: 'linear-gradient(135deg,color-mix(in srgb,#f97316 26%,transparent),color-mix(in srgb,#ec4899 24%,transparent))', s: 'auto' },
+  { k: 'dusk',    n: 'Dusk',     c: 'var(--bg)', i: 'linear-gradient(135deg,color-mix(in srgb,#6366f1 26%,transparent),color-mix(in srgb,#a855f7 24%,transparent))', s: 'auto' },
+  { k: 'rose',    n: 'Rose',     c: 'color-mix(in srgb,#f43f5e 11%,var(--bg))', i: 'linear-gradient(160deg,color-mix(in srgb,#f43f5e 22%,transparent),transparent 65%)', s: 'auto' },
+  { k: 'sand',    n: 'Sand',     c: 'color-mix(in srgb,#d6a35c 16%,var(--bg))', i: 'none', s: 'auto' },
+  { k: 'grid',    n: 'Grid',     c: 'var(--bg)', i: 'linear-gradient(color-mix(in srgb,var(--text) 6%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--text) 6%,transparent) 1px,transparent 1px)', s: '26px 26px' },
+  { k: 'stripes', n: 'Stripes',  c: 'var(--bg)', i: 'repeating-linear-gradient(45deg,color-mix(in srgb,var(--text) 5%,transparent) 0 2px,transparent 2px 14px)', s: 'auto' }
+];
+let chatThemeCur = { c: 'blue', w: 'default' };
+let ctDraft = { c: 'blue', w: 'default' };
+function ctColor(k){ return CT_COLORS.find(x => x.k === k) || CT_COLORS[0]; }
+function ctWall(k){ return CT_WALLS.find(x => x.k === k) || CT_WALLS[0]; }
+function ctWallStyle(w){ return 'background-color:' + w.c + ';background-image:' + w.i + ';background-size:' + w.s; }
+function chatIsThemeMsg(m){ return !!m && typeof m.body === 'string' && m.body.startsWith(CT_PREFIX); }
+function chatThemeLineHtml(m){
+  const who = (m.sender_id === currentUser.id) ? 'You' : chatNm(m.sender_id);
+  let reset = false;
+  try { reset = !!JSON.parse(m.body.slice(CT_PREFIX.length)).r; } catch (e) {}
+  return '<div class="chat-sys" id="cm_' + m.id + '"><span>' + esc(who) + (reset ? ' reset the chat theme' : ' changed the chat theme') + '</span></div>';
 }
-function vmUi(on){
-  const b = document.getElementById('chatMicBtn'); if (b) b.classList.toggle('rec', on);
-  const ta = document.getElementById('chatInput');
-  if (ta) { if (on) { VM.ph = ta.placeholder; ta.placeholder = 'Listening...'; } else if (VM.ph != null) { ta.placeholder = VM.ph; } }
+function chatThemeApply(t){
+  const col = ctColor(t && t.c), wall = ctWall(t && t.w);
+  chatThemeCur = { c: col.k, w: wall.k };
+  const el = document.getElementById('chatMsgsEl'); if (!el) return;
+  el.style.setProperty('--ct-mine', col.l);
+  el.style.setProperty('--ct-mine-d', col.d);
+  el.style.setProperty('--cw-color', wall.c);
+  el.style.setProperty('--cw-img', wall.i);
+  el.style.setProperty('--cw-size', wall.s);
 }
-function vmCurBase(){ const ta = document.getElementById('chatInput'); return ta && ta.value ? ta.value.replace(/\s+$/, '') + ' ' : ''; }
-function vmStart(){
-  const SR = vmSupported();
-  if (!SR) { showToast('Voice typing is not supported in this browser. Use Chrome, Edge or Safari.', 'warn'); return false; }
-  if (!chatActive || chatSending) return false;
-  VM.base = vmCurBase(); VM.on = true; VM.stopping = false;
-  vmUi(true); vmBegin();
-  return true;
+async function chatThemeLoad(cid, tok){
+  const c = chatActive;
+  if (!c || c.id !== cid || c._kind !== 'dm') return;
+  const { data } = await sb.from('chat_themes').select('color,wall').eq('conversation_id', cid).maybeSingle();
+  if (!chatActive || chatActive.id !== cid) return;
+  if (tok !== undefined && tok !== chatOpenTok) return;
+  chatThemeApply(data ? { c: data.color, w: data.wall } : null);
 }
-function vmBegin(){
-  const SR = vmSupported(); if (!SR) return;
-  const r = new SR();
-  r.lang = VM.lang; r.interimResults = true; r.maxAlternatives = 1;
-  r.continuous = !VM_ANDROID;   // Android Chrome repeats words in continuous mode, so it restarts per phrase instead
-  r.onresult = ev => {
-    let t = '';
-    for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript;
-    const ta = document.getElementById('chatInput'); if (!ta) return;
-    ta.value = VM.base + t.replace(/^\s+/, '');
-    chatAutoGrow(); ta.scrollTop = ta.scrollHeight;
-  };
-  r.onerror = ev => {
-    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { VM.on = false; showToast('Microphone is blocked. Allow mic access for this site in the browser settings.', 'error'); }
-    else if (ev.error === 'audio-capture') { VM.on = false; showToast('No microphone found', 'error'); }
-    else if (ev.error === 'network') { VM.on = false; showToast('Voice typing needs an internet connection', 'error'); }
-  };
-  r.onend = () => {
-    if (VM.on && !VM.stopping && VM.rec === r) {   // browser ended the phrase while the mic is still held: keep the text and listen again
-      VM.base = vmCurBase();
-      try { vmBegin(); return; } catch (e) {}
-    }
-    if (VM.rec === r) { VM.on = false; vmUi(false); }
-  };
-  VM.rec = r;
-  try { r.start(); } catch (e) { VM.on = false; vmUi(false); }
+function chatThemeOpen(){
+  if (!chatActive || chatActive._kind !== 'dm' || !chatIsMember(chatActive)) return;
+  ctDraft = { c: chatThemeCur.c, w: chatThemeCur.w };
+  ctRender();
+  show('chatThemeModal');
 }
-function vmStop(discard){
-  VM.latched = false;
-  const r = VM.rec;
-  if (!VM.on && !r) return;
-  VM.stopping = true; VM.on = false;
-  if (r) {
-    if (discard) { r.onresult = null; try { r.abort(); } catch (e) {} }
-    else { try { r.stop(); } catch (e) {} }
-  }
-  vmUi(false);
+function ctPick(kind, k){ ctDraft[kind] = k; ctRender(); }
+function ctRender(){
+  document.getElementById('ctSwatches').innerHTML = CT_COLORS.map(c =>
+    `<button type="button" class="${c.k === ctDraft.c ? 'on' : ''}" style="background:${c.l}" title="${c.n}" aria-label="${c.n}" onclick="ctPick('c','${c.k}')"></button>`).join('');
+  document.getElementById('ctWalls').innerHTML = CT_WALLS.map(w =>
+    `<button type="button" class="ct-wall${w.k === ctDraft.w ? ' on' : ''}" style="${ctWallStyle(w)}" onclick="ctPick('w','${w.k}')">${esc(w.n)}</button>`).join('');
+  const prev = document.getElementById('ctPrev'), col = ctColor(ctDraft.c);
+  prev.setAttribute('style', ctWallStyle(ctWall(ctDraft.w)));
+  prev.style.setProperty('--ct-mine', col.l);
+  prev.style.setProperty('--ct-mine-d', col.d);
 }
-function vmDown(e){
-  e.preventDefault();
-  if (VM.on) { VM.ignoreUp = true; vmStop(); return; }   // tapping while it listens stops it
-  VM.ignoreUp = false; VM.t0 = Date.now();
-  try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {}
-  vmStart();
+async function chatThemeSave(reset){
+  if (!chatActive || chatActive._kind !== 'dm' || !chatIsMember(chatActive)) return;
+  const t = reset ? { c: 'blue', w: 'default' } : { c: ctDraft.c, w: ctDraft.w };
+  if (t.c === chatThemeCur.c && t.w === chatThemeCur.w) { closeModal('chatThemeModal'); return; }
+  setBtn('chatThemeBtn', true, 'Applying...');
+  const { error } = await sb.rpc('chat_set_theme', { p_cid: chatActive.id, p_color: t.c, p_wall: t.w, p_reset: !!reset });
+  setBtn('chatThemeBtn', false, 'Apply');
+  if (error) { showToast('Theme error: ' + error.message, 'error'); return; }
+  closeModal('chatThemeModal');
+  chatThemeApply(t);
+  showToast(reset ? 'Chat theme reset' : 'Chat theme updated');
 }
-function vmUp(){
-  if (VM.ignoreUp) { VM.ignoreUp = false; return; }
-  if (!VM.on) return;
-  if (Date.now() - VM.t0 < 400) { VM.latched = true; showToast('Listening... tap the mic again to stop'); }   // quick tap keeps it on
-  else vmStop();                                                                                           // long hold: stop on release
-}
-document.addEventListener('visibilitychange', () => { if (document.hidden) vmStop(true); });
-try { vmLangLabel(); } catch (e) {}
 
 async function chatSend() {
-  vmStop(true);
   if (!chatActive || !chatIsMember(chatActive) || chatSending) return;
   if (chatEditing) return chatSaveEdit();
   const ta = document.getElementById('chatInput');
   const body = ta.value.trim();
+  if (body.startsWith(CT_PREFIX)) { showToast('This text is reserved for the system', 'warn'); return; }
   if (!body && !chatAttach && !chatImage && !chatCard) return;
   const conv = chatActive, btn = document.getElementById('chatSendBtn');
   chatSending = true; btn.disabled = true;
@@ -4558,6 +4592,8 @@ async function chatAdminDelete() {
 // ---------- realtime handlers ----------
 async function chatOnNew(m, kind) {
   const act = !!chatActive && chatActive._kind === kind && m.conversation_id === chatActive.id;
+  const isTheme = chatIsThemeMsg(m);
+  if (isTheme && act && kind === 'dm') chatThemeLoad(m.conversation_id);
   const fromMe = m.sender_id === currentUser.id;
   const hiddenSender = !fromMe && chatBlocked.has(m.sender_id);
   if (act && !chatMsgs.some(x => x.id === m.id)) {
@@ -4573,7 +4609,7 @@ async function chatOnNew(m, kind) {
   await chatRefresh();
   const c = (kind === 'group' ? chatGroups : chatConvs).find(x => x.id === m.conversation_id);
   const viewing = chatIsOpen() && act;
-  if (c && chatIsMember(c) && !fromMe && !hiddenSender && !chatMuted.has(c.id)) {
+  if (c && chatIsMember(c) && !fromMe && !hiddenSender && !isTheme && !chatMuted.has(c.id)) {
     const who = kind === 'group' ? chatNm(m.sender_id) + ' in ' + c.name : chatNm(m.sender_id);
     if (!viewing) showToast('New message from ' + who, 'warn');
     lvNotify('New message from ' + who, '');
@@ -4963,7 +4999,7 @@ function chatBind() {
     if (m && m.style.display === 'block') { chatMenuClose(); stop(); return; }
     const lb = document.getElementById('chatLightbox');
     if (lb) { lb.remove(); stop(); return; }
-    for (const id of ['chatReportModal', 'chatGroupModal']) {
+    for (const id of ['chatThemeModal', 'chatReportModal', 'chatGroupModal']) {
       const x = document.getElementById(id);
       if (x && x.style.display === 'flex') { x.style.display = 'none'; stop(); return; }
     }
