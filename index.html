@@ -1866,6 +1866,14 @@ html[data-theme="dark"] .ct-prev .b.out{background:var(--ct-mine-d)}
             <input class="form-input" id="maintInput" maxlength="200" placeholder="Message for users (optional)" />
             <div class="admin-ctrl-row" style="grid-template-columns:minmax(0,1fr)"><button class="btn btn-ghost" id="maintBtn" onclick="lvMaintToggle()">Turn Maintenance on</button></div>
           </div>
+          <div class="admin-ctrl-group" id="chatDefGroup" style="display:none">
+            <div class="admin-ctrl-label">Chat Default Background</div>
+            <div class="admin-ctrl-desc">Applies to every chat that has no theme of its own, including group chats. Users can still change their own 1-to-1 chat from the chat menu. Only full admins can change this.</div>
+            <div class="ct-prev" id="cdPrev"><div class="b in">Hey, how is it going?</div><div class="b out">All good. Looks nice!</div></div>
+            <div class="ct-sw" id="cdSwatches"></div>
+            <div class="ct-walls" id="cdWalls"></div>
+            <div class="admin-ctrl-row" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><button class="btn btn-ghost" onclick="chatDefSave(true)">Reset to original</button><button class="btn btn-primary" id="cdBtn" onclick="chatDefSave(false)">Save for everyone</button></div>
+          </div>
         </div>
         <div id="annList" style="display:flex;flex-direction:column;gap:10px;margin-bottom:24px"></div>
       </div>
@@ -4441,7 +4449,9 @@ const CT_WALLS = [
   { k: 'grid',    n: 'Grid',     c: 'var(--bg)', i: 'linear-gradient(color-mix(in srgb,var(--text) 6%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--text) 6%,transparent) 1px,transparent 1px)', s: '26px 26px' },
   { k: 'stripes', n: 'Stripes',  c: 'var(--bg)', i: 'repeating-linear-gradient(45deg,color-mix(in srgb,var(--text) 5%,transparent) 0 2px,transparent 2px 14px)', s: 'auto' }
 ];
-let chatThemeCur = { c: 'blue', w: 'default', img: null };
+let chatThemeCur = { c: 'blue', w: 'default', img: null, def: true };
+let chatDefTheme = { c: 'blue', w: 'default' };     // set by a full admin, stored in app_settings
+let chatDefDraft = { c: 'blue', w: 'default' }, chatDefDirty = false;
 let chatThemeUrl = '';
 let ctDraft = { c: 'blue', w: 'default', blob: null, url: '' };
 const CT_DIM = 'linear-gradient(color-mix(in srgb,var(--bg) 30%,transparent),color-mix(in srgb,var(--bg) 30%,transparent))';
@@ -4465,10 +4475,13 @@ function chatThemeLineHtml(m){
   return '<div class="chat-sys" id="cm_' + m.id + '"><span>' + esc(who) + (reset ? ' reset the chat theme' : ' changed the chat theme') + '</span></div>';
 }
 function chatThemeApply(t){
-  const col = ctColor(t && t.c);
-  const custom = !!(t && t.w === 'custom' && t.img);
-  const wall = ctWall(custom ? 'plain' : (t && t.w));
-  chatThemeCur = { c: col.k, w: custom ? 'custom' : wall.k, img: custom ? t.img : null };
+  // No theme row (or a plain blue/dots row, which is what "reset" gives) means: follow the admin default
+  const unset = !t || (t.c === 'blue' && (!t.w || t.w === 'default') && !t.img);
+  const src = unset ? chatDefTheme : t;
+  const col = ctColor(src && src.c);
+  const custom = !unset && !!(t && t.w === 'custom' && t.img);
+  const wall = ctWall(custom ? 'plain' : (src && src.w));
+  chatThemeCur = { c: col.k, w: custom ? 'custom' : wall.k, img: custom ? t.img : null, def: unset };
   chatThemeUrl = '';
   const el = document.getElementById('chatMsgsEl'); if (!el) return;
   el.style.setProperty('--ct-mine', col.l);
@@ -4562,6 +4575,48 @@ async function chatThemeSave(reset){
   closeModal('chatThemeModal');
   chatThemeApply({ c: t.c, w: t.w, img: imgPath });
   showToast(reset ? 'Chat theme reset' : 'Chat theme updated');
+}
+
+// ---------- Chat default theme (full admin only, applies to every chat without its own theme) ----------
+async function chatDefLoad(){
+  try {
+    const { data, error } = await sb.from('app_settings').select('value').eq('key', 'chat_default_theme').maybeSingle();
+    if (error) return;   // keep the previous default on a read error
+    const val = (data && data.value) || {};
+    const next = { c: ctColor(val.c).k, w: val.w === 'custom' ? 'default' : ctWall(val.w).k };
+    const changed = next.c !== chatDefTheme.c || next.w !== chatDefTheme.w;
+    chatDefTheme = next;
+    if (!chatDefDirty) { chatDefDraft = { c: next.c, w: next.w }; if (document.getElementById('cdWalls')) cdRender(); }
+    if (changed && chatActive && chatThemeCur.def) chatThemeApply(null);
+  } catch (e) {}
+}
+function cdRender(){
+  const sw = document.getElementById('cdSwatches'), wl = document.getElementById('cdWalls'), pv = document.getElementById('cdPrev');
+  if (!sw || !wl || !pv) return;
+  sw.innerHTML = CT_COLORS.map(c =>
+    `<button type="button" class="${c.k === chatDefDraft.c ? 'on' : ''}" style="background:${c.l}" title="${c.n}" aria-label="${c.n}" onclick="cdPick('c','${c.k}')"></button>`).join('');
+  wl.innerHTML = CT_WALLS.map(w =>
+    `<button type="button" class="ct-wall${w.k === chatDefDraft.w ? ' on' : ''}" style="${esc(ctWallStyle(w))}" onclick="cdPick('w','${w.k}')">${esc(w.n)}</button>`).join('');
+  const col = ctColor(chatDefDraft.c);
+  pv.setAttribute('style', ctWallStyle(ctWall(chatDefDraft.w)));
+  pv.style.setProperty('--ct-mine', col.l);
+  pv.style.setProperty('--ct-mine-d', col.d);
+}
+function cdPick(kind, k){ chatDefDraft[kind] = k; chatDefDirty = true; cdRender(); }
+async function chatDefSave(reset){
+  if (!can('full_admin')) { showToast('Only a full admin can change the default chat background', 'warn'); return; }
+  const val = reset ? { c: 'blue', w: 'default' } : { c: chatDefDraft.c, w: chatDefDraft.w };
+  if (!confirm(reset ? 'Go back to the original blue + dots background for every chat that has no theme of its own?' : 'Use this as the default background for every chat that has no theme of its own?')) return;
+  setBtn('cdBtn', true, 'Saving...');
+  const { error } = await sb.from('app_settings').upsert({ key: 'chat_default_theme', value: val, updated_by: currentUser.id, updated_at: new Date().toISOString() });
+  setBtn('cdBtn', false, 'Save for everyone');
+  if (error) { showToast(lvDbErr(error), 'error'); return; }
+  chatDefTheme = { c: val.c, w: val.w };
+  chatDefDraft = { c: val.c, w: val.w }; chatDefDirty = false;
+  cdRender();
+  if (chatActive && chatThemeCur.def) chatThemeApply(null);
+  lvAudit('chat_default_theme', null, null, ctWall(val.w).n + ' / ' + ctColor(val.c).n);
+  showToast(reset ? 'Default chat background reset' : 'Default chat background saved for everyone');
 }
 
 async function chatSend() {
@@ -6513,6 +6568,8 @@ function lvApplyAdminBoxes(){
   set('adAuditBox', can('view_audit'));
   set('adAppealsBox', can('manage_users'));
   set('adReportsBox', can('manage_users'));
+  set('chatDefGroup', can('full_admin'));
+  if (can('full_admin')) cdRender();
   try { lvAdminTabsSync(); } catch (e) {}
 }
 
@@ -6539,7 +6596,8 @@ const LV_AUDIT_LABELS = {
   ticket_deleted: 'Ticket deleted',
   conversation_deleted: 'Conversation deleted',
   report_resolved: 'Chat report resolved',
-  report_dismissed: 'Chat report dismissed'
+  report_dismissed: 'Chat report dismissed',
+  chat_default_theme: 'Chat default background changed'
 };
 const LV_AUDIT_GROUPS = {
   names: ['display_name_changed'],
@@ -6547,7 +6605,7 @@ const LV_AUDIT_GROUPS = {
   perms: ['permissions_changed'],
   bulk: ['bulk_status', 'bulk_visibility'],
   sections: ['section_deleted', 'section_edited_by_admin'],
-  broadcast: ['announcement_posted', 'announcement_toggled', 'announcement_removed', 'maintenance_on', 'maintenance_off'],
+  broadcast: ['announcement_posted', 'announcement_toggled', 'announcement_removed', 'maintenance_on', 'maintenance_off', 'chat_default_theme'],
   support: ['ticket_deleted', 'conversation_deleted']
 };
 const LV_AUDIT_RED = ['user_blocked', 'section_deleted', 'ticket_deleted', 'conversation_deleted', 'maintenance_on'];
@@ -7096,7 +7154,7 @@ async function lvMaintToggle(){
 
 async function lvBroadcastPoll(){
   if (!currentUser) return;
-  await Promise.all([lvAnnLoad(), lvMaintLoad()]);
+  await Promise.all([lvAnnLoad(), lvMaintLoad(), chatDefLoad()]);
   lvMaintRender();
   if (adminViewOn && can('broadcast')) lvMaintFill();
   if (can('manage_users')) { lvAppealsPoll(); lvReportsPoll(); }
