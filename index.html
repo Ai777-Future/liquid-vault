@@ -583,8 +583,13 @@ html[data-theme="light"] .modal-overlay{background:rgba(15,23,42,.45)}
 .adm-tab.on{background:var(--sel);border-color:var(--border2);color:var(--green)}
 .adm-body{padding:20px}
 .adm-pane{display:none;flex-direction:column;gap:20px}
+.adm-tab .tab-badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:10.5px;font-weight:700;display:none;align-items:center;justify-content:center;line-height:1}
+.adm-tab.has-new{color:var(--amber);animation:admTabPulse 1.6s ease-in-out infinite}
+@keyframes admTabPulse{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 35%,transparent)}}
+.admin-view-btn .tab-badge{margin-left:6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:10.5px;font-weight:700;display:none;align-items:center;justify-content:center;line-height:1}
 #adminPanel[data-tab="overview"] .adm-pane[data-pane="overview"],
 #adminPanel[data-tab="users"] .adm-pane[data-pane="users"],
+#adminPanel[data-tab="reports"] .adm-pane[data-pane="reports"],
 #adminPanel[data-tab="sections"] .adm-pane[data-pane="sections"],
 #adminPanel[data-tab="activity"] .adm-pane[data-pane="activity"],
 #adminPanel[data-tab="broadcast"] .adm-pane[data-pane="broadcast"],
@@ -1517,7 +1522,7 @@ html[data-theme="dark"] #chatModal .chat-msg.mine .chat-bubble{background:#1c46a
         <input class="folder-input" id="folderInputField" placeholder="Folder name..." onkeydown="handleFolderKey(event)" />
       </div>
       <button class="public-lib-btn" id="publicLibBtn" onclick="togglePublicLibrary()"><i class="ti ti-world"></i> Public Library</button>
-      <button class="admin-view-btn" id="adminViewBtn" style="display:none" onclick="toggleAdminView()"><i class="ti ti-crown"></i> Admin View</button>
+      <button class="admin-view-btn" id="adminViewBtn" style="display:none" onclick="toggleAdminView()"><i class="ti ti-crown"></i> Admin View <span class="tab-badge" id="admViewBadge"></span></button>
       <button class="bin-btn" id="binBtn" onclick="openBin()"><i class="ti ti-trash"></i> Recycle Bin <span class="bin-count" id="binCount">0</span></button>
     </div>
     <div class="sidebar-section" style="padding-bottom:8px"><div class="sidebar-label" style="margin-bottom:0">Sections</div></div>
@@ -1642,6 +1647,7 @@ html[data-theme="dark"] #chatModal .chat-msg.mine .chat-bubble{background:#1c46a
           <h3>Admin Controls</h3>
           <button class="adm-tab on" data-tab="overview" onclick="lvAdminTab('overview')"><i class="ti ti-layout-dashboard"></i> Overview</button>
           <button class="adm-tab" data-tab="users" onclick="lvAdminTab('users')"><i class="ti ti-users"></i> Users &amp; Access</button>
+          <button class="adm-tab" data-tab="reports" id="admReportsTab" onclick="lvAdminTab('reports')"><i class="ti ti-flag"></i> Reports <span class="tab-badge" id="admReportsBadge"></span></button>
           <button class="adm-tab" data-tab="sections" onclick="lvAdminTab('sections')"><i class="ti ti-stack-2"></i> Sections</button>
           <button class="adm-tab" data-tab="activity" onclick="lvAdminTab('activity')"><i class="ti ti-activity"></i> Activity Logs</button>
           <button class="adm-tab" data-tab="broadcast" onclick="lvAdminTab('broadcast')"><i class="ti ti-speakerphone"></i> Announcements</button>
@@ -1716,11 +1722,12 @@ html[data-theme="dark"] #chatModal .chat-msg.mine .chat-bubble{background:#1c46a
         <div id="appealList" style="display:flex;flex-direction:column;gap:10px;margin-bottom:24px"></div>
       </div>
       
+          </div>
+          <div class="adm-pane" data-pane="reports">
             <div id="adReportsBox" style="display:none">
-        <div class="lv-sec-head" style="color:var(--amber)">Chat Reports <span id="reportCount" class="p-sub"></span></div>
-        <div id="reportList" style="display:flex;flex-direction:column;gap:10px;margin-bottom:24px"></div>
-      </div>
-      
+              <div class="lv-sec-head" style="color:var(--amber)">Chat Reports <span id="reportCount" class="p-sub"></span></div>
+              <div id="reportList" style="display:flex;flex-direction:column;gap:10px;margin-bottom:24px"></div>
+            </div>
           </div>
           <div class="adm-pane" data-pane="sections">
             <div class="lv-sec-head">All Sections (Latest)</div>
@@ -2334,7 +2341,7 @@ async function bootApp(user) {
 
   hide('loadingScreen'); hide('authScreen');
   document.getElementById('mainApp').style.display = 'grid';
-  fbStart();chatStart();presLoadLastSeen().then(presenceStart);notifyStart();permWatchStart();lvBroadcastPoll();
+  fbStart();chatStart();presLoadLastSeen().then(presenceStart);notifyStart();permWatchStart();lvBroadcastPoll();lvReportsStart();
 }
 
 // ============================================================
@@ -2385,7 +2392,7 @@ async function doLogout() {
   folders = []; sections = []; trashFolders = []; trashSections = [];
   publicSections = []; publicViewOn = false; publicOwnerId = null;
   document.getElementById('publicLibBtn').classList.remove('active');
-  fbStop();chatStop();presenceStop();notifyStop();lvBroadcastReset();
+  fbStop();chatStop();presenceStop();notifyStop();lvBroadcastReset();lvReportsStop();
   document.getElementById('mainApp').style.display = 'none';
   show('authScreen');
 }
@@ -5728,7 +5735,7 @@ function mSync(){
   const ch = document.getElementById('folderChips');
   if (ch) ch.style.display = (publicViewOn || adminViewOn) ? 'none' : '';
   mSetBadge('navChatBadge', mBadgeNum('chatBadge'));
-  mSetBadge('navMoreBadge', mBadgeNum('fbBellBadge') + mBadgeNum('supportBadge'));
+  mSetBadge('navMoreBadge', mBadgeNum('fbBellBadge') + mBadgeNum('supportBadge') + (typeof lvReportPending === 'number' ? lvReportPending : 0));
 }
 setInterval(mSync, 1000);
 
@@ -6528,6 +6535,7 @@ async function lvReportsLoad(){
   lvReports = data || [];
   lvReportPending = lvReports.filter(r => r.status === 'pending').length;
   setEl('reportCount', '(' + lvReportPending + ' pending)');
+  lvReportBadges();
   const nameOf = id => { const p = (window.lvAdminProfiles || []).find(x => x.id === id); return p ? (p.display_name || p.email || 'user') : chatNm(id); };
   box.innerHTML = lvReports.length ? lvReports.map(r => {
     const p = (window.lvAdminProfiles || []).find(x => x.id === r.reported_user_id);
@@ -6546,10 +6554,55 @@ async function lvReportsLoad(){
     </div>`;
   }).join('') : '<div class="p-sub">No reports yet</div>';
 }
+function lvReportBadges(){
+  const n = lvReportPending || 0;
+  ['admReportsBadge', 'admViewBadge'].forEach(id => {
+    const e = document.getElementById(id); if (!e) return;
+    e.textContent = n > 99 ? '99+' : n;
+    e.style.display = n ? 'inline-flex' : 'none';
+  });
+  const tab = document.getElementById('admReportsTab');
+  if (tab) tab.classList.toggle('has-new', n > 0);
+  // browser tab title shows the pending count so it is visible from other tabs too
+  const base = document.title.replace(/^\(\d+\) /, '');
+  document.title = n ? '(' + n + ') ' + base : base;
+}
 async function lvReportsPoll(){
   const before = lvReportPending;
   await lvReportsLoad();
-  if (before !== null && lvReportPending > before) showToast('New chat report received', 'warn');
+  if (before !== null && lvReportPending > before) {
+    showToast('New chat report received - open Admin View > Reports', 'warn');
+    try { lvReportBeep(); } catch (e) {}
+  }
+}
+function lvReportBeep(){
+  const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+  const c = new C(), o = c.createOscillator(), g = c.createGain();
+  o.type = 'sine'; o.frequency.value = 880; g.gain.value = 0.06;
+  o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.18);
+  setTimeout(() => { try { c.close(); } catch (e) {} }, 400);
+}
+// admins get new reports instantly (realtime) with a 15s poll as a fallback
+let lvReportTimer = null, lvReportChan = null;
+function lvReportsStart(){
+  lvReportsStop();
+  const tick = () => {
+    if (!currentUser || !can('manage_users')) return;
+    if (!lvReportChan) {
+      lvReportChan = sb.channel('reports-admin-' + currentUser.id)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_reports' }, () => lvReportsPoll())
+        .subscribe();
+    }
+    lvReportsPoll();
+  };
+  setTimeout(tick, 1500);
+  lvReportTimer = setInterval(tick, 15000);
+}
+function lvReportsStop(){
+  clearInterval(lvReportTimer); lvReportTimer = null;
+  if (lvReportChan) { try { sb.removeChannel(lvReportChan); } catch (e) {} lvReportChan = null; }
+  lvReportPending = null; lvReports = [];
+  try { lvReportBadges(); } catch (e) {}
 }
 async function lvReportHandle(id, status){
   if (!can('manage_users')) return;
@@ -7531,6 +7584,7 @@ function lvAdminTab(t){
 function lvAdminTabsSync(){
   const hide = (tab, off) => { const b = document.querySelector('.adm-tab[data-tab="' + tab + '"]'); if (b) b.style.display = off ? 'none' : ''; };
   hide('broadcast', !can('broadcast'));
+  hide('reports', !can('manage_users'));
   hide('activity', !can('view_login_logs') && !can('view_audit'));
   hide('prompts', !can('view_prompts') && !isAdmin);
   const cur = document.getElementById('adminPanel').getAttribute('data-tab');
