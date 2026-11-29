@@ -1239,6 +1239,71 @@ body.lib-on .lib-pager.has{display:flex}
   .sections-grid.lib-list .lib-card{flex-direction:column;align-items:stretch;gap:0}
 }
 
+/* ===== CHAT room: WhatsApp-style layout (header, bubbles, composer) ===== */
+#chatModal .chat-head{display:flex !important;align-items:center;gap:12px;padding:8px 14px;min-height:62px;font-family:var(--ui);grid-template-columns:none;grid-template-areas:none}
+#chatModal .chat-back{flex:none;width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border-radius:50%;align-items:center;justify-content:center;background:transparent;border:0;color:var(--text)}
+#chatModal .chat-back:hover{background:var(--hover)}
+.chat-head-av{flex:none;width:42px;height:42px;font-size:15px}
+.chat-head-av:empty{display:none}
+.chat-head-av .ti{font-size:20px}
+#chatModal .chat-head-info{display:flex;flex-direction:column;justify-content:center;min-width:0;flex:1;line-height:1.25}
+#chatHeadTitle{display:block;font-family:var(--display);font-size:17px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chatModal .chat-head .p-sub,#chatHeadSub{display:block;margin:0 !important;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chatHeadSub:empty{display:none}
+#chatModal .chat-head-actions{margin:0;flex:none;display:flex;align-items:center;gap:2px}
+#chatModal .chat-head-actions .phi-btn{flex:none;width:40px;height:40px;min-width:40px;min-height:40px;max-width:40px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:0;color:var(--text2);transition:background .15s,color .15s}
+#chatModal .chat-head-actions .phi-btn:hover{background:var(--hover);color:var(--text)}
+#chatModal .chat-head-actions .phi-btn svg{width:20px;height:20px;vertical-align:0 !important}
+
+#chatModal .chat-msgs{gap:2px;padding:14px 14px 10px;background-color:var(--bg);background-image:radial-gradient(color-mix(in srgb,var(--text) 7%,transparent) 1px,transparent 1.3px);background-size:22px 22px}
+#chatModal .chat-msg{max-width:min(76%,580px);gap:2px;margin-bottom:6px}
+#chatModal .chat-bubble{padding:6px 10px 5px;border-radius:12px 12px 12px 3px;font-size:14.5px;line-height:1.42;box-shadow:0 1px 1px rgba(0,0,0,.16);position:relative;word-break:break-word}
+#chatModal .chat-msg.mine .chat-bubble{background:#2158d6 !important;border:0;border-radius:12px 12px 3px 12px;color:#fff;box-shadow:0 1px 1px rgba(0,0,0,.2)}
+html[data-theme="dark"] #chatModal .chat-msg.mine .chat-bubble{background:#1c46ad !important}
+#chatModal .chat-who{display:block;font-size:12.5px;font-weight:700;margin-bottom:2px;line-height:1.2}
+#chatModal .chat-foot{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin:3px -2px -1px 14px;font-size:11px;line-height:1;color:var(--text3);user-select:none}
+#chatModal .chat-msg.mine .chat-foot,#chatModal .chat-msg.mine .chat-tick{color:rgba(255,255,255,.75)}
+#chatModal .chat-msg.mine .chat-tick.seen{color:#7dd3fc}
+#chatModal .chat-foot .chat-edited{font-style:italic;margin-right:2px}
+#chatModal .chat-foot .chat-more{padding:0 2px;margin-left:2px;font-size:0;line-height:1}
+#chatModal .chat-foot .chat-more svg{width:14px;height:14px;vertical-align:0 !important}
+#chatModal .chat-msg.mine .chat-foot .chat-more{color:#fff}
+#chatModal .chat-day{margin:10px 0}
+#chatModal .chat-day span{background:var(--card);border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text2);padding:4px 14px;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+
+#chatCompose{padding:8px 12px;background:var(--bg2);border-top:1px solid var(--border)}
+#chatCompose .chat-compose-row{display:flex;flex-wrap:nowrap !important;align-items:flex-end;gap:8px}
+.chat-pill{flex:1;min-width:0;display:flex;align-items:flex-end;gap:2px;padding:0 6px;border-radius:26px;background:var(--input);border:1px solid var(--border-strong);transition:border-color .15s}
+.chat-pill:focus-within{border-color:var(--btn)}
+.chat-pill textarea.form-input{flex:1;min-width:0;width:auto;height:44px;min-height:44px;max-height:140px;padding:11px 6px;border:0 !important;background:transparent !important;box-shadow:none !important;outline:none;border-radius:0;resize:none;font-size:15px;line-height:22px;overflow-y:hidden;color:var(--text)}
+.chat-pill textarea::placeholder{color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chatCompose .chat-tools{display:flex;order:0 !important;width:auto !important;gap:0;align-items:flex-end}
+.cp-btn{flex:none;width:38px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--text2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:color .15s,background .15s;font:700 12px var(--code)}
+.cp-btn:hover{color:var(--text);background:var(--hover)}
+.cp-btn svg{display:block}
+.chat-send{flex:none;width:48px;height:48px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--btn);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px color-mix(in srgb,var(--btn) 38%,transparent);transition:background .15s,transform .1s}
+.chat-send:hover{background:var(--btn-h)}
+.chat-send:active{transform:scale(.94)}
+.chat-send:disabled{opacity:.5;cursor:default}
+.chat-send svg{display:block;margin-left:-1px}
+
+@media(max-width:860px){
+  #chatModal .chat-head{padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top,0px));gap:8px}
+  .chat-ha-x{display:none !important}
+  #chatModal .chat-head-actions .phi-btn{width:42px;height:42px;min-width:42px;min-height:42px;max-width:42px}
+  #chatModal .chat-msgs{padding:10px 10px 8px}
+  #chatModal .chat-msg{max-width:86%}
+  #chatCompose{padding:6px 8px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+  .chat-pill{padding:0 4px}
+  .chat-pill textarea.form-input{font-size:16px}
+  .cp-btn{width:36px}
+  .chat-send{width:46px;height:46px}
+}
+@media(max-width:400px){
+  .cp-btn{width:33px}
+  .chat-head-av{width:38px;height:38px}
+}
+
 </style>
 </head>
 <body>
@@ -1972,7 +2037,7 @@ body.lib-on .lib-pager.has{display:flex}
         <div class="chat-list" id="chatList"></div>
       </div>
       <div class="chat-main" id="chatMain">
-        <div class="chat-head"><button class="modal-close chat-back" onclick="chatBack()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="m12 19-7-7 7-7M19 12H5"/></svg></button><span id="chatHeadTitle">Select a chat</span><span class="p-sub" id="chatHeadSub" style="margin-left:8px"></span><div class="chat-head-actions" id="chatHeadActions"></div></div>
+        <div class="chat-head"><button class="modal-close chat-back" onclick="chatBack()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="m12 19-7-7 7-7M19 12H5"/></svg></button><span class="avatar chat-head-av" id="chatHeadAv"></span><div class="chat-head-info"><span id="chatHeadTitle">Select a chat</span><span class="p-sub" id="chatHeadSub"></span></div><div class="chat-head-actions" id="chatHeadActions"></div></div>
         <div class="chat-search" id="chatSearchBar"><input class="form-input" id="chatSearchIn" placeholder="Search in this chat (messages, code, file names)..." oninput="chatSearchInput()" /><button class="phi-btn" onclick="chatCloseSearch()">Close</button></div>
         <div class="chat-notice" id="chatNotice"></div>
         <div class="chat-msgs-wrap">
@@ -1985,14 +2050,16 @@ body.lib-on .lib-pager.has{display:flex}
           <div class="chat-banner" id="chatBanner" style="display:none"></div>
           <div class="chat-attach-chip" id="chatAttachChip" style="display:none"></div>
           <div class="chat-compose-row">
-            <div class="chat-tools">
-              <label class="card-btn" style="flex:0 0 auto;padding:10px 12px" title="Attach a code file (max 300 KB)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg><input type="file" hidden onchange="chatPickFile(event)" accept=".liquid,.js,.css,.json,.html,.txt,.md,.scss,.ts,.jsx,.tsx,.xml,.yml,.yaml,text/*" /></label>
-              <label class="card-btn" style="flex:0 0 auto;padding:10px 12px" title="Send an image (PNG, JPG, WEBP, GIF, max 3 MB)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><input type="file" hidden onchange="chatPickImageEv(event)" accept="image/png,image/jpeg,image/webp,image/gif" /></label>
-              <button class="card-btn" style="flex:0 0 auto;padding:10px 12px" title="Insert a code block" onclick="chatInsertCode()">&lt;/&gt;</button>
-              <button class="card-btn" style="flex:0 0 auto;padding:10px 12px" title="Emoji" onclick="chatToggleEmoji()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg></button>
+            <div class="chat-pill">
+              <button type="button" class="cp-btn" title="Emoji" onclick="chatToggleEmoji()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg></button>
+              <textarea class="form-input" id="chatInput" rows="1" placeholder="Message" title="Enter to send, Shift+Enter for new line, ``` for code" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();chatSend();}" oninput="chatAutoGrow()"></textarea>
+              <div class="chat-tools">
+                <label class="cp-btn" title="Attach a code file (max 300 KB)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg><input type="file" hidden onchange="chatPickFile(event)" accept=".liquid,.js,.css,.json,.html,.txt,.md,.scss,.ts,.jsx,.tsx,.xml,.yml,.yaml,text/*" /></label>
+                <label class="cp-btn" title="Send an image (PNG, JPG, WEBP, GIF, max 3 MB)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><input type="file" hidden onchange="chatPickImageEv(event)" accept="image/png,image/jpeg,image/webp,image/gif" /></label>
+                <button type="button" class="cp-btn cp-code" title="Insert a code block" onclick="chatInsertCode()">&lt;/&gt;</button>
+              </div>
             </div>
-            <textarea class="form-input" id="chatInput" rows="1" placeholder="Type a message... (Enter to send, Shift+Enter for new line, ``` for code)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();chatSend();}" oninput="chatAutoGrow()"></textarea>
-            <button class="btn-save" id="chatSendBtn" onclick="chatSend()" style="display:flex;align-items:center;gap:6px">Send <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>
+            <button type="button" class="chat-send" id="chatSendBtn" onclick="chatSend()" title="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>
           </div>
         </div>
       </div>
@@ -3699,17 +3766,23 @@ function chatRenderHead() {
   if (!chatActive) return;
   const member = chatIsMember(chatActive);
   document.getElementById('chatHeadTitle').textContent = chatTitle(chatActive);
+  const av = document.getElementById('chatHeadAv');
+  if (av) { const isG = chatActive._kind === 'group'; av.className = 'avatar chat-head-av ' + lvAvClass(chatActive.id); av.innerHTML = isG ? '<i class="ti ti-users"></i>' : esc(lvInit(chatTitle(chatActive))); }
   const muted = chatMuted.has(chatActive.id);
   document.getElementById('chatHeadActions').innerHTML =
     chatCallBtns() +
-    '<button class="phi-btn" title="Search in this chat" onclick="chatToggleSearch()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>' +
-    (member ? `<button class="phi-btn" title="${muted ? 'Unmute notifications' : 'Mute notifications for this chat'}" onclick="chatToggleMute()">${muted ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M8.7 3A6 6 0 0 1 18 8c0 2.7.6 4.6 1.2 5.8M17 17H3s3-2 3-9c0-.7.1-1.4.3-2"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/></svg>' : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>'}</button>` : '') +
+    '<button class="phi-btn chat-ha-x" title="Search in this chat" onclick="chatToggleSearch()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>' +
+    (member ? `<button class="phi-btn chat-ha-x" title="${muted ? 'Unmute notifications' : 'Mute notifications for this chat'}" onclick="chatToggleMute()">${muted ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M8.7 3A6 6 0 0 1 18 8c0 2.7.6 4.6 1.2 5.8M17 17H3s3-2 3-9c0-.7.1-1.4.3-2"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/></svg>' : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>'}</button>` : '') +
     '<button class="phi-btn" title="More" onclick="chatHeadMenu(event)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>';
 }
 
 function chatHeadMenu(ev) {
   if (!chatActive) return;
   const member = chatIsMember(chatActive), items = [];
+  if (window.matchMedia('(max-width:860px)').matches) {
+    items.push({ t: 'Search', f: () => chatToggleSearch() });
+    if (member) items.push({ t: chatMuted.has(chatActive.id) ? 'Unmute notifications' : 'Mute notifications', f: () => chatToggleMute() });
+  }
   if (chatActive._kind === 'group') {
     items.push({ t: 'Group info and members', f: () => chatGroupInfo() });
   } else if (member) {
@@ -3746,6 +3819,8 @@ function chatRenderThread(opt) {
   const el = document.getElementById('chatMsgsEl');
   if (!chatActive) {
     head.textContent = 'Select a chat'; acts.innerHTML = '';
+    const av0 = document.getElementById('chatHeadAv'); if (av0) av0.innerHTML = '';
+    const sb0 = document.getElementById('chatHeadSub'); if (sb0) sb0.textContent = '';
     notice.style.display = 'none'; notice.textContent = '';
     comp.style.display = 'none';
     el.innerHTML = '<div class="bin-empty">Select a chat on the left or start a new one</div>';
@@ -3861,6 +3936,8 @@ function chatTicksRefresh() {
   });
 }
 
+const CHAT_WHO_COL = ['#0891b2','#7c3aed','#d97706','#059669','#db2777','#2563eb','#ea580c'];
+function chatWhoColor(id){ let h = 0; String(id || '').split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return CHAT_WHO_COL[h % CHAT_WHO_COL.length]; }
 function chatMsgHtml(m, member) {
   const mine = member && m.sender_id === currentUser.id;
   const del = !!m.deleted_at;
@@ -3924,8 +4001,10 @@ function chatMsgHtml(m, member) {
       h.edits.map(e => '<div>' + esc(e.body || '') + ' <span class="p-sub">(' + esc(chatTime(e.created_at)) + ')</span></div>').join('') + '</div>';
   }
   const more = del ? '' : `<button class="chat-more" onclick="chatMsgMenu(event,'${m.id}')" aria-label="Message options"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>`;
-  const edited = m.edited_at && !del ? ' · <span class="chat-edited">edited</span>' : '';
-  return `<div class="chat-msg${mine ? ' mine' : ''}" id="cm_${m.id}"><div class="chat-who">${esc(chatNm(m.sender_id))} · ${chatClock(m.created_at)}${mine && !del ? chatTickHtml(m) : ''}${edited}${more}</div><div class="chat-bubble">${inner}</div>${chatReactHtml(m, member)}${hist}</div>`;
+  const edited = m.edited_at && !del ? '<span class="chat-edited">edited</span>' : '';
+  const showWho = !mine && (!member || (chatActive && chatActive._kind === 'group'));
+  const who = showWho ? `<div class="chat-who" style="color:${chatWhoColor(m.sender_id)}">${esc(chatNm(m.sender_id))}</div>` : '';
+  return `<div class="chat-msg${mine ? ' mine' : ''}" id="cm_${m.id}"><div class="chat-bubble">${who}${inner}<div class="chat-foot">${edited}<span class="chat-time">${chatClock(m.created_at)}</span>${mine && !del ? chatTickHtml(m) : ''}${more}</div></div>${chatReactHtml(m, member)}${hist}</div>`;
 }
 
 async function chatHydrate() {
@@ -4064,7 +4143,7 @@ function chatRenderBanner() {
     b.innerHTML = `<div><b>Replying to ${esc(chatReply.name)}</b><span>${esc(chatReply.snip)}</span></div><button class="phi-btn" onclick="chatCancelMode()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
     b.style.display = 'flex';
   } else { b.style.display = 'none'; b.innerHTML = ''; }
-  if (btn) btn.innerHTML = (chatEditing ? 'SAVE ' : 'SEND ') + CHAT_SEND_SVG;
+  if (btn) { btn.innerHTML = chatEditing ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' : CHAT_SEND_SVG; btn.title = chatEditing ? 'Save' : 'Send'; }
 }
 
 async function chatSaveEdit() {
@@ -4421,7 +4500,9 @@ function chatAutoGrow() {
   const ta = document.getElementById('chatInput');
   if (!ta) return;
   ta.style.height = 'auto';
-  ta.style.height = Math.min(ta.scrollHeight, 140) + 'px';
+  const h = Math.min(ta.scrollHeight, 140);
+  ta.style.height = h + 'px';
+  ta.style.overflowY = ta.scrollHeight > 140 ? 'auto' : 'hidden';
 }
 function chatInsertText(txt, selStart, selEnd) {
   const ta = document.getElementById('chatInput');
