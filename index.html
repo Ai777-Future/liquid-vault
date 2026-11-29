@@ -583,6 +583,25 @@ html[data-theme="light"] .modal-overlay{background:rgba(15,23,42,.45)}
 .adm-tab.on{background:var(--sel);border-color:var(--border2);color:var(--green)}
 .adm-body{padding:20px}
 .adm-pane{display:none;flex-direction:column;gap:20px}
+#guestScreen{position:fixed;inset:0;overflow:auto;background:var(--bg);z-index:50}
+.gs-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 28px;background:var(--bg2);border-bottom:1px solid var(--border)}
+.gs-brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.gs-brand svg{width:30px;height:30px}
+.gs-brand .gs-name{font-family:var(--display);font-size:19px;font-weight:700;letter-spacing:.3px}
+.gs-hero{padding:30px 28px 4px;max-width:1200px;margin:0 auto}
+.gs-hero h1{font-family:var(--display);font-size:26px;margin:0 0 6px}
+.gs-hero p{margin:0;color:var(--text2);font-size:14px}
+.gs-filters{display:flex;gap:10px;flex-wrap:wrap;padding:16px 28px 0;max-width:1200px;margin:0 auto}
+.gs-filters .form-input{flex:1;min-width:200px}
+#guestScreen .sections-grid{max-width:1200px;margin:0 auto}
+.gs-more{display:flex;justify-content:center;padding:0 0 40px}
+.gs-empty{grid-column:1/-1;text-align:center;color:var(--text2);padding:50px 10px;font-size:14px}
+.gs-lock{position:relative;border:1px dashed var(--border2);border-radius:12px;padding:16px;background:var(--bg3);overflow:hidden}
+.gs-lock pre{margin:0;filter:blur(5px);user-select:none;color:var(--text3);font-size:12px;line-height:1.6;pointer-events:none}
+.gs-lock-cta{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:12px;background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.gs-lock-cta b{font-size:14px}
+.gs-lock-cta div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+@media (max-width:700px){.gs-top{padding:10px 14px}.gs-hero,.gs-filters{padding-left:14px;padding-right:14px}}
 .adm-tab .tab-badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:10.5px;font-weight:700;display:none;align-items:center;justify-content:center;line-height:1}
 .adm-tab.has-new{color:var(--amber);animation:admTabPulse 1.6s ease-in-out infinite}
 @keyframes admTabPulse{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 35%,transparent)}}
@@ -1408,6 +1427,55 @@ html[data-theme="dark"] #chatModal .chat-msg.mine .chat-bubble{background:#1c46a
   </div>
 </div>
 
+<!-- GUEST GALLERY (no login needed to browse) -->
+<div id="guestScreen" style="display:none">
+  <div class="gs-top">
+    <div class="gs-brand"><svg viewBox="0 0 64 64" aria-label="LIQUID.VAULT logo"><use href="#lv-mark"/></svg><span class="gs-name wm">LIQUID.<b>VAULT</b></span></div>
+    <button class="btn btn-ghost" onclick="gsToLogin('login')">Login</button>
+    <button class="btn btn-primary" onclick="gsToLogin('signup')">Sign Up Free</button>
+  </div>
+  <div class="gs-hero">
+    <h1>Explore Shopify Sections</h1>
+    <p>Browse previews freely. Log in to copy or download the code.</p>
+  </div>
+  <div class="gs-filters">
+    <input class="form-input" id="gsSearch" placeholder="search sections..." oninput="gsSearchSoon()" />
+    <select class="sort-select" id="gsType" onchange="gsLoad(true)">
+      <option value="">All Types</option><option value="section">Section</option><option value="header">Header</option><option value="snippet">Snippet</option><option value="template">Template</option>
+    </select>
+  </div>
+  <div class="sections-grid" id="gsGrid"></div>
+  <div class="gs-more" id="gsMoreWrap" style="display:none"><button class="btn btn-ghost" id="gsMoreBtn" onclick="gsLoad(false)">Load more</button></div>
+</div>
+<div id="guestModal" style="display:none" class="modal-overlay">
+  <div class="modal" style="max-width:820px">
+    <div class="modal-header">
+      <div class="modal-ic"><i class="ti ti-eye"></i></div>
+      <div class="modal-ttl-wrap"><div class="modal-title" id="gsmTitle"></div><div class="modal-sub" id="gsmSub"></div></div>
+      <button class="modal-close" onclick="closeModal('guestModal')" aria-label="Close"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group full" id="gsmImgWrap" style="display:none"><img class="view-image-full" id="gsmImg" src="" alt="preview" /></div>
+      <div class="form-group full"><label class="form-label">Description</label><div id="gsmDesc" style="color:var(--text2);font-size:14px;white-space:pre-wrap"></div></div>
+      <div class="form-group full"><div class="card-pills" id="gsmTags"></div></div>
+      <div class="form-group full">
+        <label class="form-label">Code</label>
+        <div class="gs-lock">
+          <pre>{% schema %}
+  "name": "locked",
+  "settings": [ ... ]
+{% endschema %}
+&lt;section class="..."&gt; ... &lt;/section&gt;</pre>
+          <div class="gs-lock-cta">
+            <b>Log in to copy or download this section</b>
+            <div><button class="btn btn-primary" onclick="gsToLogin('login')">Login</button><button class="btn btn-ghost" onclick="gsToLogin('signup')">Create free account</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- AUTH SCREEN -->
 <div class="auth-screen" id="authScreen" style="display:none">
   <div class="auth-box">
@@ -1432,6 +1500,7 @@ html[data-theme="dark"] #chatModal .chat-msg.mine .chat-bubble{background:#1c46a
         </div>
         <button class="auth-btn" onclick="doLogin()" id="loginBtn">Enter Vault</button>
         <button type="button" class="auth-link" onclick="lvAuthView('forgot')">Forgot password?</button>
+        <button type="button" class="auth-link" onclick="gsOpen()">Browse sections without login</button>
         <div class="auth-err" id="loginErr"></div>
       </div>
       <div id="signupForm" style="display:none">
@@ -2305,8 +2374,8 @@ async function init() {
   if (session && !lvRecovery) {
     await bootApp(session.user);
   } else {
-    hide('loadingScreen'); show('authScreen');
-    if (lvRecovery) lvAuthView('newpass');
+    if (lvRecovery) { hide('loadingScreen'); show('authScreen'); lvAuthView('newpass'); }
+    else gsOpen();
   }
 }
 
@@ -2339,9 +2408,82 @@ async function bootApp(user) {
   renderSections();
   updateStats();
 
-  hide('loadingScreen'); hide('authScreen');
+  hide('loadingScreen'); hide('authScreen'); hide('guestScreen'); hide('guestModal');
   document.getElementById('mainApp').style.display = 'grid';
   fbStart();chatStart();presLoadLastSeen().then(presenceStart);notifyStart();permWatchStart();lvBroadcastPoll();lvReportsStart();
+}
+
+// ============================================================
+//  GUEST GALLERY - browse previews without login; code is never sent to guests
+// ============================================================
+let gsRows = [], gsEnd = false, gsLoading = false, gsTimer = null, gsReq = 0;
+const GS_PAGE = 24;
+function gsOpen(){
+  hide('loadingScreen'); hide('authScreen'); show('guestScreen');
+  if (!gsRows.length) gsLoad(true);
+}
+function gsToLogin(tab){
+  closeModal('guestModal'); hide('guestScreen'); show('authScreen');
+  lvAuthView(tab === 'signup' ? 'signup' : 'login');
+}
+function gsSearchSoon(){ clearTimeout(gsTimer); gsTimer = setTimeout(() => gsLoad(true), 350); }
+async function gsLoad(reset){
+  if (gsLoading && !reset) return;
+  const my = ++gsReq;
+  gsLoading = true;
+  if (reset) { gsRows = []; gsEnd = false; }
+  const grid = document.getElementById('gsGrid');
+  if (reset) grid.innerHTML = '<div class="gs-empty">Loading...</div>';
+  const { data, error } = await sb.rpc('guest_public_sections', {
+    p_limit: GS_PAGE, p_offset: gsRows.length,
+    p_q: v('gsSearch').trim() || null, p_type: v('gsType') || null
+  });
+  if (my !== gsReq) return;
+  gsLoading = false;
+  if (error) { grid.innerHTML = '<div class="gs-empty">Library is not available right now. Please try again later.</div>'; document.getElementById('gsMoreWrap').style.display = 'none'; return; }
+  const rows = Array.isArray(data) ? data : [];
+  if (rows.length < GS_PAGE) gsEnd = true;
+  gsRows = gsRows.concat(rows);
+  gsRender();
+}
+function gsRender(){
+  const grid = document.getElementById('gsGrid');
+  grid.innerHTML = gsRows.length ? gsRows.map(gsCard).join('') : '<div class="gs-empty">No sections found</div>';
+  document.getElementById('gsMoreWrap').style.display = (gsRows.length && !gsEnd) ? 'flex' : 'none';
+}
+function gsCard(s){
+  const tagClass = {section:'tag-section',header:'tag-header',snippet:'tag-snippet',template:'tag-template'}[s.type] || 'tag-section';
+  const img = (s.image_data || '').startsWith('data:image/') ? s.image_data : '';
+  const imgHtml = img ? `<img class="card-image" src="${img}" alt="${esc(s.name)}" loading="lazy" />`
+    : `<div class="card-image-placeholder"><i class="ti ti-photo-off"></i><span>No preview</span></div>`;
+  const tags = (s.tags || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 3)
+    .map(t => `<span class="card-owner-tag" style="color:var(--text2);background:var(--bg3);border-color:var(--border)">#${esc(t)}</span>`).join('');
+  return `<div class="section-card" style="cursor:pointer" onclick="gsView('${esc(s.id)}')">
+    <div class="card-media">${imgHtml}</div>
+    <div class="card-header"><div class="card-title">${esc(s.name)}</div><div class="card-tag ${tagClass}">${esc(s.type)}</div></div>
+    <div class="card-body">
+      <div class="card-desc">${s.description ? esc(s.description) : '<span class="none">No description</span>'}</div>
+      <div class="card-meta"><span class="card-owner-tag"><i class="ti ti-user"></i> ${esc(s.owner_name || 'user')}</span></div>
+      <div class="card-pills">${tags}</div>
+    </div>
+    <div class="card-actions" onclick="event.stopPropagation()">
+      <button class="card-btn" onclick="gsView('${esc(s.id)}')" title="View"><i class="ti ti-eye"></i></button>
+      <button class="card-btn" onclick="gsToLogin('login')" title="Login to copy code"><i class="ti ti-lock"></i><i class="ti ti-copy"></i></button>
+      <button class="card-btn" onclick="gsToLogin('login')" title="Login to download"><i class="ti ti-lock"></i><i class="ti ti-download"></i></button>
+    </div>
+  </div>`;
+}
+function gsView(id){
+  const s = gsRows.find(x => String(x.id) === String(id)); if (!s) return;
+  setEl('gsmTitle', s.name);
+  setEl('gsmSub', (s.type || 'section').toUpperCase() + ' by ' + (s.owner_name || 'user'));
+  setEl('gsmDesc', s.description || 'No description');
+  const img = (s.image_data || '').startsWith('data:image/') ? s.image_data : '';
+  document.getElementById('gsmImgWrap').style.display = img ? 'block' : 'none';
+  document.getElementById('gsmImg').src = img;
+  document.getElementById('gsmTags').innerHTML = (s.tags || '').split(',').map(x => x.trim()).filter(Boolean)
+    .map(t => `<span class="card-owner-tag" style="color:var(--text2);background:var(--bg3);border-color:var(--border)">#${esc(t)}</span>`).join('');
+  show('guestModal');
 }
 
 // ============================================================
@@ -2394,7 +2536,7 @@ async function doLogout() {
   document.getElementById('publicLibBtn').classList.remove('active');
   fbStop();chatStop();presenceStop();notifyStop();lvBroadcastReset();lvReportsStop();
   document.getElementById('mainApp').style.display = 'none';
-  show('authScreen');
+  gsOpen();
 }
 
 // ============================================================
