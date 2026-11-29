@@ -1872,6 +1872,8 @@ html[data-theme="dark"] .ct-prev .b.out{background:var(--ct-mine-d)}
             <div class="ct-prev" id="cdPrev"><div class="b in">Hey, how is it going?</div><div class="b out">All good. Looks nice!</div></div>
             <div class="ct-sw" id="cdSwatches"></div>
             <div class="ct-walls" id="cdWalls"></div>
+            <input type="file" id="cdFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden onchange="cdPickFile(event)" />
+            <div class="admin-ctrl-desc">A photo is resized automatically and shown behind every chat that has no theme of its own.</div>
             <div class="admin-ctrl-row" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><button class="btn btn-ghost" onclick="chatDefSave(true)">Reset to original</button><button class="btn btn-primary" id="cdBtn" onclick="chatDefSave(false)">Save for everyone</button></div>
           </div>
         </div>
@@ -4450,8 +4452,9 @@ const CT_WALLS = [
   { k: 'stripes', n: 'Stripes',  c: 'var(--bg)', i: 'repeating-linear-gradient(45deg,color-mix(in srgb,var(--text) 5%,transparent) 0 2px,transparent 2px 14px)', s: 'auto' }
 ];
 let chatThemeCur = { c: 'blue', w: 'default', img: null, def: true };
-let chatDefTheme = { c: 'blue', w: 'default' };     // set by a full admin, stored in app_settings
-let chatDefDraft = { c: 'blue', w: 'default' }, chatDefDirty = false;
+let chatDefTheme = { c: 'blue', w: 'default', img: null };     // set by a full admin, stored in app_settings
+let chatDefDraft = { c: 'blue', w: 'default', blob: null, url: '' }, chatDefDirty = false;
+let cdCurUrl = '', cdCurPath = '';
 let chatThemeUrl = '';
 let ctDraft = { c: 'blue', w: 'default', blob: null, url: '' };
 const CT_DIM = 'linear-gradient(color-mix(in srgb,var(--bg) 30%,transparent),color-mix(in srgb,var(--bg) 30%,transparent))';
@@ -4479,9 +4482,10 @@ function chatThemeApply(t){
   const unset = !t || (t.c === 'blue' && (!t.w || t.w === 'default') && !t.img);
   const src = unset ? chatDefTheme : t;
   const col = ctColor(src && src.c);
-  const custom = !unset && !!(t && t.w === 'custom' && t.img);
+  const photo = (src && src.w === 'custom' && src.img) ? src.img : null;
+  const custom = !!photo;
   const wall = ctWall(custom ? 'plain' : (src && src.w));
-  chatThemeCur = { c: col.k, w: custom ? 'custom' : wall.k, img: custom ? t.img : null, def: unset };
+  chatThemeCur = { c: col.k, w: custom ? 'custom' : wall.k, img: custom ? photo : null, def: unset };
   chatThemeUrl = '';
   const el = document.getElementById('chatMsgsEl'); if (!el) return;
   el.style.setProperty('--ct-mine', col.l);
@@ -4492,7 +4496,7 @@ function chatThemeApply(t){
   el.style.setProperty('--cw-pos', '0 0');
   el.style.setProperty('--cw-rep', 'repeat');
   if (custom) {
-    const path = t.img;
+    const path = photo;
     ctSignedUrl(path).then(u => {
       if (!ctSafeUrl(u) || chatThemeCur.img !== path) return;
       chatThemeUrl = u;
@@ -4538,7 +4542,7 @@ function ctRender(){
   const photoUrl = ctDraft.url || chatThemeUrl;
   const hasPhoto = ctSafeUrl(photoUrl);
   let tiles = `<button type="button" class="ct-wall ct-up" onclick="document.getElementById('ctFile').click()"><span><i class="ti ti-photo-up"></i> Upload photo</span></button>`;
-  if (hasPhoto) tiles += `<button type="button" class="ct-wall${ctDraft.w === 'custom' ? ' on' : ''}" style="${esc(ctPhotoStyle(photoUrl))}" onclick="ctPick('w','custom')">Your photo</button>`;
+  if (hasPhoto) tiles += `<button type="button" class="ct-wall${ctDraft.w === 'custom' ? ' on' : ''}" style="${esc(ctPhotoStyle(photoUrl))}" onclick="ctPick('w','custom')">${chatThemeCur.def && !ctDraft.url ? 'Default photo' : 'Your photo'}</button>`;
   tiles += CT_WALLS.map(w =>
     `<button type="button" class="ct-wall${w.k === ctDraft.w ? ' on' : ''}" style="${esc(ctWallStyle(w))}" onclick="ctPick('w','${w.k}')">${esc(w.n)}</button>`).join('');
   document.getElementById('ctWalls').innerHTML = tiles;
@@ -4551,13 +4555,19 @@ function ctRender(){
 async function chatThemeSave(reset){
   if (!chatActive || chatActive._kind !== 'dm' || !chatIsMember(chatActive)) return;
   const t = reset ? { c: 'blue', w: 'default' } : { c: ctDraft.c, w: ctDraft.w };
-  const newPhoto = !reset && t.w === 'custom' && !!ctDraft.blob;
-  if (t.c === chatThemeCur.c && t.w === chatThemeCur.w && !newPhoto) { closeModal('chatThemeModal'); return; }
+  if (t.c === chatThemeCur.c && t.w === chatThemeCur.w && !(!reset && t.w === 'custom' && ctDraft.blob)) { closeModal('chatThemeModal'); return; }
+  let blob = (!reset && t.w === 'custom') ? ctDraft.blob : null;
+  if (!reset && t.w === 'custom' && !blob && chatThemeCur.def && chatThemeCur.img) {
+    // the photo belongs to the admin default: make a private copy for this chat instead of pointing at it
+    try { const u = chatThemeUrl || await ctSignedUrl(chatThemeCur.img); blob = await (await fetch(u)).blob(); }
+    catch (err) { showToast('Could not copy the default photo', 'error'); return; }
+  }
+  const newPhoto = !!blob;
   let imgPath = null;
   if (!reset && t.w === 'custom') {
     if (newPhoto) {
       setBtn('chatThemeBtn', true, 'Uploading...');
-      try { imgPath = await chatUpload(chatActive.id, ctDraft.blob, 'jpg'); }
+      try { imgPath = await chatUpload(chatActive.id, blob, 'jpg'); }
       catch (err) { setBtn('chatThemeBtn', false, 'Apply'); showToast('Upload error: ' + (err.message || 'failed'), 'error'); return; }
     } else imgPath = chatThemeCur.img;
     if (!imgPath) { showToast('Choose a photo first', 'warn'); return; }
@@ -4570,8 +4580,8 @@ async function chatThemeSave(reset){
     showToast('Theme error: ' + error.message, 'error');
     return;
   }
-  const old = chatThemeCur.img;
-  if (old && old !== imgPath) { try { sb.storage.from('chat-images').remove([old]); } catch (e) {} }
+  const old = chatThemeCur.def ? null : chatThemeCur.img;
+  if (old && old !== imgPath && !String(old).startsWith('defaults/')) { try { sb.storage.from('chat-images').remove([old]); } catch (e) {} }
   closeModal('chatThemeModal');
   chatThemeApply({ c: t.c, w: t.w, img: imgPath });
   showToast(reset ? 'Chat theme reset' : 'Chat theme updated');
@@ -4583,39 +4593,87 @@ async function chatDefLoad(){
     const { data, error } = await sb.from('app_settings').select('value').eq('key', 'chat_default_theme').maybeSingle();
     if (error) return;   // keep the previous default on a read error
     const val = (data && data.value) || {};
-    const next = { c: ctColor(val.c).k, w: val.w === 'custom' ? 'default' : ctWall(val.w).k };
-    const changed = next.c !== chatDefTheme.c || next.w !== chatDefTheme.w;
+    const img = (typeof val.img === 'string' && /^defaults\/[\w.\-]+$/.test(val.img)) ? val.img : null;
+    const isPhoto = val.w === 'custom' && !!img;
+    const next = { c: ctColor(val.c).k, w: val.w === 'custom' ? (isPhoto ? 'custom' : 'default') : ctWall(val.w).k, img: isPhoto ? img : null };
+    const changed = next.c !== chatDefTheme.c || next.w !== chatDefTheme.w || (next.img || '') !== (chatDefTheme.img || '');
     chatDefTheme = next;
-    if (!chatDefDirty) { chatDefDraft = { c: next.c, w: next.w }; if (document.getElementById('cdWalls')) cdRender(); }
+    if (!chatDefDirty) { cdDraftReset(); if (document.getElementById('cdWalls')) cdRender(); }
     if (changed && chatActive && chatThemeCur.def) chatThemeApply(null);
   } catch (e) {}
+}
+function cdDraftReset(){
+  if (chatDefDraft.url) { try { URL.revokeObjectURL(chatDefDraft.url); } catch (e) {} }
+  chatDefDraft = { c: chatDefTheme.c, w: chatDefTheme.w, blob: null, url: '' };
 }
 function cdRender(){
   const sw = document.getElementById('cdSwatches'), wl = document.getElementById('cdWalls'), pv = document.getElementById('cdPrev');
   if (!sw || !wl || !pv) return;
   sw.innerHTML = CT_COLORS.map(c =>
     `<button type="button" class="${c.k === chatDefDraft.c ? 'on' : ''}" style="background:${c.l}" title="${c.n}" aria-label="${c.n}" onclick="cdPick('c','${c.k}')"></button>`).join('');
-  wl.innerHTML = CT_WALLS.map(w =>
+  let photoUrl = chatDefDraft.url || '';
+  if (!photoUrl && chatDefTheme.img) {
+    if (cdCurPath === chatDefTheme.img && cdCurUrl) photoUrl = cdCurUrl;
+    else if (cdCurPath !== chatDefTheme.img) {
+      cdCurPath = chatDefTheme.img; cdCurUrl = '';
+      ctSignedUrl(cdCurPath).then(u => { if (cdCurPath === chatDefTheme.img && ctSafeUrl(u)) { cdCurUrl = u; cdRender(); } }).catch(() => {});
+    }
+  }
+  const hasPhoto = ctSafeUrl(photoUrl);
+  let tiles = `<button type="button" class="ct-wall ct-up" onclick="document.getElementById('cdFile').click()"><span><i class="ti ti-photo-up"></i> Upload photo</span></button>`;
+  if (hasPhoto) tiles += `<button type="button" class="ct-wall${chatDefDraft.w === 'custom' ? ' on' : ''}" style="${esc(ctPhotoStyle(photoUrl))}" onclick="cdPick('w','custom')">Photo</button>`;
+  tiles += CT_WALLS.map(w =>
     `<button type="button" class="ct-wall${w.k === chatDefDraft.w ? ' on' : ''}" style="${esc(ctWallStyle(w))}" onclick="cdPick('w','${w.k}')">${esc(w.n)}</button>`).join('');
+  wl.innerHTML = tiles;
   const col = ctColor(chatDefDraft.c);
-  pv.setAttribute('style', ctWallStyle(ctWall(chatDefDraft.w)));
+  if (chatDefDraft.w === 'custom' && hasPhoto) pv.setAttribute('style', ctPhotoStyle(photoUrl));
+  else pv.setAttribute('style', ctWallStyle(ctWall(chatDefDraft.w === 'custom' ? 'plain' : chatDefDraft.w)));
   pv.style.setProperty('--ct-mine', col.l);
   pv.style.setProperty('--ct-mine-d', col.d);
 }
 function cdPick(kind, k){ chatDefDraft[kind] = k; chatDefDirty = true; cdRender(); }
+async function cdPickFile(e){
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f || !can('full_admin')) return;
+  if (!f.type || !f.type.startsWith('image/')) { showToast('Please choose an image file', 'error'); return; }
+  try {
+    let blob = await chatShrink(f, 1600, 0.8);
+    if (blob.size > 1.5 * 1024 * 1024) blob = await chatShrink(f, 1200, 0.65);
+    if (blob.size > CHAT_IMG_MAX) throw new Error('Image is too large');
+    if (chatDefDraft.url) { try { URL.revokeObjectURL(chatDefDraft.url); } catch (x) {} }
+    chatDefDraft.blob = blob; chatDefDraft.url = URL.createObjectURL(blob); chatDefDraft.w = 'custom'; chatDefDirty = true;
+    cdRender();
+  } catch (err) { showToast(err.message || 'Could not use this image', 'error'); }
+}
 async function chatDefSave(reset){
   if (!can('full_admin')) { showToast('Only a full admin can change the default chat background', 'warn'); return; }
-  const val = reset ? { c: 'blue', w: 'default' } : { c: chatDefDraft.c, w: chatDefDraft.w };
+  if (!reset && chatDefDraft.w === 'custom' && !chatDefDraft.blob && !chatDefTheme.img) { showToast('Choose a photo first', 'warn'); return; }
   if (!confirm(reset ? 'Go back to the original blue + dots background for every chat that has no theme of its own?' : 'Use this as the default background for every chat that has no theme of its own?')) return;
   setBtn('cdBtn', true, 'Saving...');
+  const oldImg = chatDefTheme.img;
+  let val, uploaded = null;
+  if (reset) val = { c: 'blue', w: 'default' };
+  else if (chatDefDraft.w === 'custom') {
+    let path = oldImg;
+    if (chatDefDraft.blob) {
+      try { path = uploaded = await chatUpload('defaults', chatDefDraft.blob, 'jpg'); }
+      catch (err) { setBtn('cdBtn', false, 'Save for everyone'); showToast('Upload error: ' + (err.message || 'failed'), 'error'); return; }
+    }
+    val = { c: chatDefDraft.c, w: 'custom', img: path };
+  } else val = { c: chatDefDraft.c, w: chatDefDraft.w };
   const { error } = await sb.from('app_settings').upsert({ key: 'chat_default_theme', value: val, updated_by: currentUser.id, updated_at: new Date().toISOString() });
   setBtn('cdBtn', false, 'Save for everyone');
-  if (error) { showToast(lvDbErr(error), 'error'); return; }
-  chatDefTheme = { c: val.c, w: val.w };
-  chatDefDraft = { c: val.c, w: val.w }; chatDefDirty = false;
-  cdRender();
+  if (error) {
+    if (uploaded) { try { sb.storage.from('chat-images').remove([uploaded]); } catch (e) {} }
+    showToast(lvDbErr(error), 'error');
+    return;
+  }
+  // the old default photo is not used by anything else (chats make their own copy), so free the storage
+  if (oldImg && oldImg !== val.img) { try { sb.storage.from('chat-images').remove([oldImg]); } catch (e) {} }
+  chatDefTheme = { c: val.c, w: val.w, img: val.img || null };
+  chatDefDirty = false; cdDraftReset(); cdRender();
   if (chatActive && chatThemeCur.def) chatThemeApply(null);
-  lvAudit('chat_default_theme', null, null, ctWall(val.w).n + ' / ' + ctColor(val.c).n);
+  lvAudit('chat_default_theme', null, null, (val.w === 'custom' ? 'Photo' : ctWall(val.w).n) + ' / ' + ctColor(val.c).n);
   showToast(reset ? 'Default chat background reset' : 'Default chat background saved for everyone');
 }
 
