@@ -1137,6 +1137,108 @@ html[data-theme="dark"] .chat-msg.mine .chat-bubble{background:linear-gradient(1
 .modal-close .ti,.menu-btn .ti,.filter-toggle .ti{font-size:18px}#adminBadge{display:none !important}.logo,.ver-pill,.topbar-right{flex-shrink:0}.top-search{min-width:200px;flex:1 1 300px}.topbar-sep{display:none}.kpi-lbl,.kpi-delta{white-space:nowrap}.kpi-spark{width:64px}.topbar{gap:14px}
 .main-header .view-back{height:40px}.sections-grid .btn-ghost{height:40px}
 
+/* ---------- Public library (dashboard v2) ---------- */
+.lib-stats{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:16px}
+.lib-stats .stat-card{min-height:112px}
+.lib-stats .stat-lbl.lt{margin:0 0 4px;color:var(--text);font-weight:500}
+.lib-stats .stat-body .stat-lbl:not(.lt){margin-top:3px;font-size:12.5px}
+.lib-delta{display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:700;color:var(--success);margin-top:4px}
+.lib-delta.flat{color:var(--text3);font-weight:600}
+.lib-delta .ti{font-size:15px}
+.lib-stats .stat-spark{width:96px;height:48px}
+.lib-ring{position:relative;width:64px;height:64px;flex-shrink:0}
+.lib-ring svg{width:100%;height:100%;display:block;transform:rotate(-90deg)}
+.lib-ring .rt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:700;font-size:14px;color:var(--text)}
+.lib-toolbar{display:none;padding:18px 28px 0;flex-direction:column;gap:16px}
+body.lib-on .lib-toolbar{display:flex}
+body.lib-on .search-bar,body.lib-on .prompt-bar{display:none !important}
+.lib-tabs{display:flex;gap:8px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.lib-tab{display:inline-flex;align-items:center;gap:9px;height:44px;padding:0 20px;border-radius:11px;border:1px solid transparent;background:transparent;color:var(--text2);font:600 14px var(--ui);cursor:pointer;transition:all .15s;white-space:nowrap}
+.lib-tab .ti{font-size:18px}
+.lib-tab:hover{background:var(--hover);color:var(--text)}
+.lib-tab.on{background:linear-gradient(180deg,color-mix(in srgb,var(--btn) 26%,transparent),color-mix(in srgb,var(--btn) 14%,transparent));border-color:var(--border2);color:var(--text);box-shadow:0 0 0 1px color-mix(in srgb,var(--btn) 22%,transparent) inset}
+.lib-badge{min-width:24px;height:22px;padding:0 7px;border-radius:7px;background:var(--btn);color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.lib-filters{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.lib-search{position:relative;flex:1 1 280px;min-width:200px}
+.lib-search .ti{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:18px;color:var(--text2);pointer-events:none}
+.lib-search input{width:100%;height:46px;padding:0 14px 0 42px;border-radius:12px;background:var(--input);border:1px solid var(--border);color:var(--text);font:500 14px var(--ui);outline:none;transition:border-color .15s}
+.lib-search input:focus{border-color:var(--border2)}
+.lib-sel{position:relative;display:inline-flex;align-items:center;min-width:170px}
+.lib-sel>.ti:first-child{position:absolute;left:13px;font-size:17px;color:var(--text2);pointer-events:none}
+.lib-sel .lib-caret{position:absolute;right:12px;font-size:16px;color:var(--text2);pointer-events:none}
+.lib-sel select{appearance:none;-webkit-appearance:none;width:100%;height:46px;padding:0 34px 0 40px;border-radius:12px;background:var(--input);border:1px solid var(--border);color:var(--text);font:600 14px var(--ui);cursor:pointer;outline:none}
+.lib-sel select:focus{border-color:var(--border2)}
+.lib-view{display:inline-flex;gap:6px;margin-left:6px}
+.lib-view button{width:46px;height:46px;border-radius:12px;border:1px solid var(--border);background:var(--input);color:var(--text2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:all .15s}
+.lib-view button .ti{font-size:20px}
+.lib-view button.on{background:var(--btn);border-color:var(--btn);color:#fff}
+.lib-view button:not(.on):hover{color:var(--text);background:var(--hover)}
+
+/* contributor cards */
+.sections-grid.lib-grid{grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:12px}
+.sections-grid.lib-list{grid-template-columns:minmax(0,1fr);gap:12px;padding-bottom:12px}
+.pub-folder.lib-card{padding:20px 22px 0;gap:0;overflow:hidden;position:relative;background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 92%,var(--bg)))}
+.pub-folder.lib-card.mine{border:1.5px solid var(--btn);box-shadow:0 0 0 3px color-mix(in srgb,var(--btn) 16%,transparent),0 10px 30px color-mix(in srgb,var(--btn) 20%,transparent)}
+.lib-crown{position:absolute;left:0;top:0;width:34px;height:34px;background:linear-gradient(135deg,#f59e0b,#fbbf24);clip-path:polygon(0 0,100% 0,0 100%);display:flex;align-items:flex-start;justify-content:flex-start;color:#fff}
+.lib-crown .ti{font-size:14px;margin:3px 0 0 3px;color:#7c2d12}
+.lib-card-main{display:flex;align-items:center;gap:16px;min-height:112px}
+.lib-card .pub-folder-icon{width:62px;height:62px;border-radius:16px;font-size:20px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.lib-card .pub-folder-info{display:flex;flex-direction:column;gap:7px;flex:1;min-width:0}
+.lib-card .pub-folder-name{font-size:18px}
+.lib-card .pub-folder-you{background:none;border:0;padding:0;margin-left:5px;font-size:inherit;font-weight:600;letter-spacing:0;color:var(--btn);vertical-align:baseline}
+.lib-card .pub-folder-meta{margin:0;font-size:14px;color:var(--text);font-weight:500}
+.lib-card .pub-folder-meta .ti{font-size:17px;color:var(--text2)}
+.lib-folder-pill{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 12px;border-radius:8px;font-size:12.5px;font-weight:600;color:var(--cyan);background:color-mix(in srgb,var(--cyan) 10%,transparent);border:1px solid color-mix(in srgb,var(--cyan) 38%,transparent)}
+.lib-folder-pill .ti{font-size:15px}
+.lib-stack{position:relative;width:132px;height:92px;flex-shrink:0;margin-right:4px}
+.lib-stack .ls{position:absolute;border-radius:9px;overflow:hidden;background:var(--bg3);border:1px solid var(--border-strong);box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.lib-stack .ls img{width:100%;height:100%;object-fit:cover;display:block}
+.lib-stack .ls.l3{left:34px;top:0;width:98px;height:78px;opacity:.55;transform:scale(.94)}
+.lib-stack .ls.l2{left:17px;top:6px;width:98px;height:78px;opacity:.8;transform:scale(.97)}
+.lib-stack .ls.l1{left:0;top:12px;width:98px;height:78px}
+.ls-ph{width:100%;height:100%;padding:8px;display:flex;flex-direction:column;gap:5px;background:linear-gradient(160deg,var(--bg4),var(--bg3))}
+.ls-ph i{display:block;height:5px;border-radius:3px;background:color-mix(in srgb,var(--text3) 45%,transparent)}
+.ls-ph i:nth-child(1){width:55%;background:color-mix(in srgb,var(--btn) 60%,transparent)}
+.ls-ph i:nth-child(2){width:90%}
+.ls-ph i:nth-child(3){width:75%}
+.ls-ph b{display:block;flex:1;border-radius:5px;background:color-mix(in srgb,var(--btn) 14%,transparent);margin-top:3px}
+.lib-card .pub-folder-foot{margin:16px -22px 0;padding:14px 22px;border-top:1px solid var(--border);font-size:13px;color:var(--text2)}
+.lib-card .pub-folder-foot .ti-chevron-right{font-size:18px;color:var(--text)}
+.lib-card .pub-folder-foot span{gap:9px}
+.sections-grid.lib-list .lib-card{padding:12px 22px}
+.sections-grid.lib-list .lib-card-main{min-height:0;flex:1}
+.sections-grid.lib-list .lib-card{flex-direction:row;align-items:center;gap:22px}
+.sections-grid.lib-list .lib-stack{transform:scale(.8);transform-origin:right center}
+.sections-grid.lib-list .lib-card .pub-folder-foot{margin:0;padding:0;border:0;gap:24px;flex:0 0 auto}
+.lib-pager{display:none;align-items:center;justify-content:space-between;gap:12px;margin:6px 28px 28px;padding-top:20px;border-top:1px solid var(--border);flex-wrap:wrap}
+body.lib-on .lib-pager.has{display:flex}
+.lib-pager .lp-info{font-size:14px;color:var(--text2);font-weight:500}
+.lib-pager .lp-btns{display:flex;gap:8px}
+.lib-pager button{width:44px;height:44px;border-radius:11px;border:1px solid var(--border);background:var(--input);color:var(--text2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font:700 14px var(--ui);transition:all .15s}
+.lib-pager button .ti{font-size:18px}
+.lib-pager button:hover:not(:disabled):not(.on){color:var(--text);background:var(--hover)}
+.lib-pager button.on{background:var(--btn);border-color:var(--btn);color:#fff}
+.lib-pager button:disabled{opacity:.4;cursor:default}
+@media(max-width:1280px){
+  .lib-stats{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+  .sections-grid.lib-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:860px){
+  .lib-toolbar{padding:12px 14px 0;gap:12px}
+  body.lib-on .lib-toolbar{display:flex}
+  .lib-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:10px}
+  .lib-tabs::-webkit-scrollbar{display:none}
+  .lib-tab{height:40px;padding:0 14px;font-size:13px}
+  .lib-filters{gap:8px}
+  .lib-search{flex:1 1 100%}
+  .lib-sel{flex:1 1 calc(50% - 4px);min-width:0}
+  .lib-view{display:none}
+  .sections-grid.lib-grid,.sections-grid.lib-list{grid-template-columns:minmax(0,1fr)}
+  .lib-stack{width:104px}
+  .lib-pager{margin:4px 14px 24px}
+  .sections-grid.lib-list .lib-card{flex-direction:column;align-items:stretch;gap:0}
+}
+
 </style>
 </head>
 <body>
@@ -1322,9 +1424,29 @@ html[data-theme="dark"] .chat-msg.mine .chat-bubble{background:linear-gradient(1
       <div class="stat-card"><div class="stat-ic am"><i class="ti ti-crown"></i></div><div class="stat-body"><span class="stat-val sm" id="statUsers">--</span><span class="stat-lbl">Current Role</span></div></div>
     </div>
     <div class="lib-stats" id="libStats">
-      <div class="stat-card"><div class="stat-ic"><i class="ti ti-stack-2"></i></div><div class="stat-body"><span class="stat-val" id="libSecN">0</span><span class="stat-lbl">Public Sections</span></div></div>
-      <div class="stat-card"><div class="stat-ic cy"><i class="ti ti-users"></i></div><div class="stat-body"><span class="stat-val" id="libUsrN">0</span><span class="stat-lbl">Contributors</span></div></div>
-      <div class="stat-card"><div class="stat-ic gr"><i class="ti ti-copy"></i></div><div class="stat-body"><span class="stat-val" id="libCopyN">0</span><span class="stat-lbl">Total Copies</span></div></div>
+      <div class="stat-card"><div class="stat-ic"><i class="ti ti-stack-2"></i></div><div class="stat-body"><span class="stat-lbl lt">Total Sections</span><span class="stat-val" id="libSecN">0</span><span class="lib-delta" id="libSecD"></span></div><div class="stat-spark" id="libSecSp"></div></div>
+      <div class="stat-card"><div class="stat-ic pu"><i class="ti ti-folder"></i></div><div class="stat-body"><span class="stat-lbl lt">Total Folders</span><span class="stat-val" id="libFolN">0</span><span class="lib-delta" id="libFolD"></span></div><div class="stat-spark" id="libFolSp"></div></div>
+      <div class="stat-card"><div class="stat-ic cy"><i class="ti ti-users"></i></div><div class="stat-body"><span class="stat-lbl lt">Contributors</span><span class="stat-val" id="libUsrN">0</span><span class="stat-lbl">Active Users</span></div><div class="stat-spark" id="libUsrSp"></div></div>
+      <div class="stat-card"><div class="stat-ic cy"><i class="ti ti-database"></i></div><div class="stat-body"><span class="stat-lbl lt">Storage Used</span><span class="stat-val" id="libStoN">0 MB</span><span class="stat-lbl" id="libStoOf">of 2 GB</span></div><div class="lib-ring" id="libStoRing"></div></div>
+    </div>
+
+    <div class="lib-toolbar" id="libToolbar">
+      <div class="lib-tabs" id="libTabs">
+        <button class="lib-tab on" data-tab="all" onclick="libSetTab('all')"><i class="ti ti-users"></i> All Contributors <span class="lib-badge" id="libTabN">0</span></button>
+        <button class="lib-tab" data-tab="most" onclick="libSetTab('most')"><i class="ti ti-chart-bar"></i> Most Sections</button>
+        <button class="lib-tab" data-tab="recent" onclick="libSetTab('recent')"><i class="ti ti-clock"></i> Recently Updated</button>
+        <button class="lib-tab" data-tab="az" onclick="libSetTab('az')"><i class="ti ti-arrows-sort"></i> A - Z</button>
+      </div>
+      <div class="lib-filters">
+        <div class="lib-search"><i class="ti ti-search"></i><input id="libSearch" placeholder="Search users, folders, or sections..." oninput="libQuery()" /></div>
+        <label class="lib-sel"><i class="ti ti-folder"></i><select id="libFolderSel" onchange="libQuery()"><option value="">All Folders</option></select><i class="ti ti-chevron-down lib-caret"></i></label>
+        <label class="lib-sel"><i class="ti ti-stack-2"></i><select id="libTypeSel" onchange="libQuery()"><option value="">All Types</option><option value="section">Section</option><option value="header">Header</option><option value="snippet">Snippet</option><option value="template">Template</option></select><i class="ti ti-chevron-down lib-caret"></i></label>
+        <label class="lib-sel"><i class="ti ti-antenna-bars-5"></i><select id="libStatusSel" onchange="libQuery()"><option value="">All Status</option><option value="draft">Draft</option><option value="tested">Tested</option><option value="live">Live</option></select><i class="ti ti-chevron-down lib-caret"></i></label>
+        <div class="lib-view">
+          <button class="on" id="libViewGrid" onclick="libSetView('grid')" title="Grid view"><i class="ti ti-layout-grid"></i></button>
+          <button id="libViewList" onclick="libSetView('list')" title="List view"><i class="ti ti-list"></i></button>
+        </div>
+      </div>
     </div>
 
     <div class="search-bar">
@@ -1366,6 +1488,7 @@ html[data-theme="dark"] .chat-msg.mine .chat-bubble{background:linear-gradient(1
     </div>
 
     <div class="sections-grid" id="sectionsGrid"></div>
+    <div class="lib-pager" id="libPager"></div>
 
     <!-- ADMIN DASHBOARD -->
     <div class="admin-panel" id="adminPanel" data-tab="overview" style="display:none">
@@ -2217,7 +2340,9 @@ function renderSections() {
   const grid = document.getElementById('sectionsGrid');
   const search = v('searchInput').toLowerCase();
   const sort = document.getElementById('sortSelect').value;
-  if (publicViewOn && !publicOwnerId && !search) { renderPublicFolders(grid); return; }
+  const pg = document.getElementById('libPager'); if (pg) pg.classList.remove('has');
+  grid.classList.remove('lib-grid','lib-list');
+  if (publicViewOn && !publicOwnerId) { renderPublicFolders(grid); return; }
   let secs = publicViewOn
     ? publicSections.filter(s => !publicOwnerId || s.user_id === publicOwnerId)
     : sections.filter(s => !activeFolderId || s.folder_id === activeFolderId);
@@ -2560,6 +2685,7 @@ async function loadAdminData(){
 // ============================================================
 //  PUBLIC LIBRARY (read + copy only)
 // ============================================================
+let publicFolderMap = {};
 async function loadPublicSections() {
   const [{ data: secs, error }, { data: profs }] = await Promise.all([
     sb.from('sections').select('*').eq('is_public', true).is('deleted_at', null).order('updated_at', { ascending: false }).limit(300),
@@ -2570,6 +2696,17 @@ async function loadPublicSections() {
   const nameMap = {};
   (profs || []).forEach(p => nameMap[p.id] = p.display_name);
   publicSections = (secs || []).filter(s => !chatHideFrom(s.user_id)).map(s => ({ ...s, _ownerName: nameMap[s.user_id] || 'user' }));
+  // folder names (used by the library filter + folder count); falls back gracefully if RLS hides them
+  publicFolderMap = {};
+  try {
+    const ids = [...new Set(publicSections.map(s => s.folder_id).filter(Boolean))];
+    if (ids.length) {
+      const { data: fs } = await sb.from('folders').select('id, name, user_id').in('id', ids);
+      (fs || []).forEach(f => publicFolderMap[f.id] = f.name);
+    }
+  } catch (e) {}
+  (folders || []).forEach(f => { if (!publicFolderMap[f.id]) publicFolderMap[f.id] = f.name; });
+  libPage = 1;
 }
 
 
@@ -2594,6 +2731,8 @@ function exitPublicView() {
   publicOwnerId = null;
   document.getElementById('publicLibBtn').classList.remove('active');
   document.getElementById('addSectionBtn').style.display = 'flex';
+  const hi = document.getElementById('headerIcon'); if (hi) hi.className = 'ti ti-folder-open';
+  const gg = document.getElementById('sectionsGrid'); if (gg) gg.classList.remove('lib-grid','lib-list');
 }
 
 async function togglePublicLibrary() {
@@ -2610,6 +2749,7 @@ async function togglePublicLibrary() {
   publicOwnerId = null;
   document.getElementById('publicLibBtn').classList.add('active');
   document.getElementById('addSectionBtn').style.display = 'none';
+  const hi = document.getElementById('headerIcon'); if (hi) hi.className = 'ti ti-stack-2';
   setEl('headerTitle', 'Public Library');
   setEl('headerPath', 'Browse sections and folders shared by all users in the Liquid.Vault community.');
   await loadPublicSections();
@@ -7019,46 +7159,185 @@ function updateStats(){
 }
 
 /* ---------- PUBLIC LIBRARY ---------- */
+let libTab = 'all', libView = 'grid', libPage = 1;
+const LIB_QUOTA = 2 * 1024 * 1024 * 1024;   // 2 GB
+
+function libSetTab(t){
+  libTab = t; libPage = 1;
+  document.querySelectorAll('#libTabs .lib-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  renderSections();
+}
+function libSetView(m){
+  libView = m; libPage = 1;
+  document.getElementById('libViewGrid').classList.toggle('on', m === 'grid');
+  document.getElementById('libViewList').classList.toggle('on', m === 'list');
+  renderSections();
+}
+function libQuery(){ libPage = 1; renderSections(); }
+function libGo(p){ libPage = p; renderSections(); const m = document.querySelector('.main'); if (m) m.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+function libBytes(s){ return (s.image_data || '').length + (s.code || '').length + (s.css || '').length + (s.description || '').length + (s.notes || '').length; }
+function libFmt(b){
+  if (b >= 1024 * 1024 * 1024) return (b / 1073741824).toFixed(2).replace(/\.?0+$/, '') + ' GB';
+  if (b >= 1024 * 1024) return Math.round(b / 1048576) + ' MB';
+  if (b >= 1024) return Math.round(b / 1024) + ' KB';
+  return b + ' B';
+}
+function libDelta(id, list){
+  const el = document.getElementById(id); if (!el) return;
+  const cut = Date.now() - 7 * 864e5;
+  const recent = list.filter(x => new Date(x.created_at).getTime() >= cut).length;
+  const before = list.length - recent;
+  if (!recent) { el.className = 'lib-delta flat'; el.innerHTML = '<i class="ti ti-minus"></i> No change'; return; }
+  const pct = before > 0 ? Math.round(recent / before * 100) : 100;
+  el.className = 'lib-delta';
+  el.innerHTML = '<i class="ti ti-arrow-up"></i> +' + pct + '%';
+}
+function libSparkC(id, vals, color){
+  lvSpark(id, vals, true);
+  const el = document.getElementById(id); if (!el || !color) return;
+  el.querySelectorAll('stop').forEach(s => s.setAttribute('stop-color', color));
+  el.querySelectorAll('path[style]').forEach(p => p.style.stroke = color);
+}
+function libStats(owners){
+  const folderIds = new Set(publicSections.map(s => s.folder_id).filter(Boolean));
+  setEl('libSecN', publicSections.length);
+  setEl('libFolN', folderIds.size);
+  setEl('libUsrN', owners.length);
+  libDelta('libSecD', publicSections);
+  // folders: one entry per folder, dated by its oldest public section
+  const fd = {}; publicSections.forEach(s => { if (!s.folder_id) return; const t = new Date(s.created_at).getTime(); if (!fd[s.folder_id] || t < fd[s.folder_id]) fd[s.folder_id] = t; });
+  const folderList = Object.values(fd).map(t => ({ created_at: new Date(t).toISOString() }));
+  libDelta('libFolD', folderList);
+  // contributors: one entry per user, dated by their first public section
+  const ud = {}; publicSections.forEach(s => { const t = new Date(s.created_at).getTime(); if (!ud[s.user_id] || t < ud[s.user_id]) ud[s.user_id] = t; });
+  const userList = Object.values(ud).map(t => ({ created_at: new Date(t).toISOString() }));
+  libSparkC('libSecSp', lvDaily(publicSections, 14).map(x => x.n), 'var(--cyan)');
+  libSparkC('libFolSp', lvDaily(folderList, 14).map(x => x.n), 'var(--purple)');
+  libSparkC('libUsrSp', lvDaily(userList, 14).map(x => x.n), 'var(--cyan)');
+  // storage ring
+  const used = publicSections.reduce((t, x) => t + libBytes(x), 0);
+  const pct = Math.min(100, used / LIB_QUOTA * 100);
+  setEl('libStoN', libFmt(used));
+  const R = 27, C = 2 * Math.PI * R, dash = Math.max(pct > 0 ? 3 : 0, pct / 100 * C);
+  document.getElementById('libStoRing').innerHTML =
+    '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="' + R + '" fill="none" style="stroke:var(--border-strong)" stroke-width="5" opacity=".55"/>' +
+    '<circle cx="32" cy="32" r="' + R + '" fill="none" style="stroke:var(--cyan)" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + C + '"/></svg>' +
+    '<div class="rt">' + (pct < 1 && used ? '<1' : Math.round(pct)) + '%</div>';
+}
+function libStack(imgs){
+  const ph = '<div class="ls-ph"><i></i><i></i><i></i><b></b></div>';
+  const cells = [0, 1, 2].map(i => {
+    const im = imgs[i];
+    const inner = im ? '<img src="' + im + '" alt="" loading="lazy" />' : ph;
+    return '<div class="ls l' + (i + 1) + '">' + inner + '</div>';
+  });
+  return '<div class="lib-stack">' + cells.reverse().join('') + '</div>';
+}
+
 function renderPublicFolders(grid) {
+  // ---- group by contributor ----
   const map = {};
   publicSections.forEach(s => {
-    const o = map[s.user_id] || (map[s.user_id] = { id: s.user_id, name: s._ownerName || 'user', count: 0, copies: 0, last: 0 });
-    o.count++; o.copies += (s.copy_count || 0);
-    const t = new Date(s.updated_at || s.created_at).getTime(); if (t > o.last) o.last = t;
+    const o = map[s.user_id] || (map[s.user_id] = { id: s.user_id, name: s._ownerName || 'user', secs: [] });
+    o.secs.push(s);
   });
-  setEl('libSecN', publicSections.length);
-  setEl('libUsrN', Object.keys(map).length);
-  setEl('libCopyN', publicSections.reduce((t, x) => t + (x.copy_count || 0), 0));
-  const sort = document.getElementById('sortSelect').value;
-  const owners = Object.values(map).sort((a, b) => {
-    const am = !!currentUser && a.id === currentUser.id, bm = !!currentUser && b.id === currentUser.id;
-    if (am !== bm) return am ? -1 : 1;
-    if (sort === 'newest') return b.last - a.last;
-    if (sort === 'oldest') return a.last - b.last;
-    if (sort === 'popular' || sort === 'type') return b.count - a.count;
-    return a.name.localeCompare(b.name);
+  const allOwners = Object.values(map);
+  libStats(allOwners);
+
+  // ---- folder dropdown (keeps current choice) ----
+  const fsel = document.getElementById('libFolderSel');
+  const curF = fsel.value;
+  const fids = [...new Set(publicSections.map(s => s.folder_id).filter(Boolean))];
+  const fopts = fids.map(id => ({ id, name: publicFolderMap[id] || 'Folder' })).sort((x, y) => x.name.localeCompare(y.name));
+  const sig = fopts.map(f => f.id + f.name).join('|');
+  if (fsel.dataset.sig !== sig) {
+    fsel.innerHTML = '<option value="">All Folders</option>' + fopts.map(f => '<option value="' + esc(f.id) + '">' + esc(f.name) + '</option>').join('');
+    fsel.dataset.sig = sig;
+    fsel.value = fopts.some(f => f.id === curF) ? curF : '';
+  }
+
+  // ---- filters ----
+  const q = (document.getElementById('libSearch').value || v('searchInput') || '').trim().toLowerCase();
+  const fF = fsel.value, fT = document.getElementById('libTypeSel').value, fS = document.getElementById('libStatusSel').value;
+  let owners = allOwners.map(o => {
+    let secs = o.secs;
+    if (fF) secs = secs.filter(s => s.folder_id === fF);
+    if (fT) secs = secs.filter(s => s.type === fT);
+    if (fS) secs = secs.filter(s => (s.status || 'draft') === fS);
+    if (q && !o.name.toLowerCase().includes(q)) {
+      secs = secs.filter(s =>
+        (s.name || '').toLowerCase().includes(q) || (s.description || '').toLowerCase().includes(q) ||
+        (s.tags || '').toLowerCase().includes(q) || (publicFolderMap[s.folder_id] || '').toLowerCase().includes(q));
+    }
+    const last = secs.reduce((m, s) => Math.max(m, new Date(s.updated_at || s.created_at).getTime()), 0);
+    const withImg = secs.filter(s => (s.image_data || '').startsWith('data:image/'))
+      .sort((a, b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at));
+    return {
+      id: o.id, name: o.name, count: secs.length, last,
+      folders: new Set(secs.map(s => s.folder_id).filter(Boolean)).size || (secs.length ? 1 : 0),
+      imgs: withImg.slice(0, 3).map(s => s.image_data)
+    };
+  }).filter(o => o.count > 0);
+
+  const isMe = o => !!currentUser && o.id === currentUser.id;
+  owners.sort((a, b) => {
+    if (isMe(a) !== isMe(b)) return isMe(a) ? -1 : 1;
+    if (libTab === 'most') return b.count - a.count || a.name.localeCompare(b.name);
+    if (libTab === 'recent') return b.last - a.last;
+    if (libTab === 'az') return a.name.localeCompare(b.name);
+    return b.last - a.last;
   });
+  setEl('libTabN', allOwners.length);
+
+  const pager = document.getElementById('libPager');
   if (!owners.length) {
-    grid.innerHTML = `<div class="empty-state">
+    grid.classList.remove('lib-grid', 'lib-list');
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
       <div class="empty-icon"><i class="ti ti-code-off"></i></div>
       <div class="empty-title">No Public Sections</div>
       <div class="empty-sub">Nothing found in the public library</div>
     </div>`;
+    pager.classList.remove('has');
     return;
   }
-  grid.innerHTML = owners.map(o => {
-    const mine = !!currentUser && o.id === currentUser.id;
-    return `<div class="pub-folder${mine ? ' mine' : ''}" onclick="openPublicOwner('${o.id}')">
-      <div class="pub-folder-top">
+
+  // ---- paging ----
+  const per = libView === 'list' ? 8 : 6;
+  const pages = Math.max(1, Math.ceil(owners.length / per));
+  if (libPage > pages) libPage = pages;
+  const from = (libPage - 1) * per, slice = owners.slice(from, from + per);
+
+  grid.classList.add(libView === 'list' ? 'lib-list' : 'lib-grid');
+  grid.classList.remove(libView === 'list' ? 'lib-grid' : 'lib-list');
+  grid.innerHTML = slice.map(o => {
+    const mine = isMe(o);
+    const crown = mine && isAdmin ? '<div class="lib-crown"><i class="ti ti-crown"></i></div>' : '';
+    return `<div class="pub-folder lib-card${mine ? ' mine' : ''}" onclick="openPublicOwner('${o.id}')">
+      ${crown}
+      <div class="lib-card-main">
         <div class="pub-folder-icon ${lvAvClass(o.id)}">${esc(lvInit(o.name))}</div>
         <div class="pub-folder-info">
-          <div class="pub-folder-name">${esc(o.name)}${mine ? '<span class="pub-folder-you">You</span>' : ''}</div>
-          <div class="pub-folder-meta"><i class="ti ti-stack-2"></i> ${o.count} public section${o.count === 1 ? '' : 's'}</div>
+          <div class="pub-folder-name">${esc(o.name)}${mine ? '<span class="pub-folder-you">(You)</span>' : ''}</div>
+          <div class="pub-folder-meta"><i class="ti ti-stack-2"></i> ${o.count} Section${o.count === 1 ? '' : 's'}</div>
+          <span class="lib-folder-pill"><i class="ti ti-folder"></i> ${o.folders} Folder${o.folders === 1 ? '' : 's'}</span>
         </div>
+        ${libStack(o.imgs)}
       </div>
-      <div class="pub-folder-foot"><span><i class="ti ti-clock"></i> Updated ${lvAgo(o.last)}</span><span><i class="ti ti-copy"></i> ${o.copies}</span><i class="ti ti-chevron-right"></i></div>
+      <div class="pub-folder-foot"><span><i class="ti ti-calendar"></i> Updated ${lvAgo(o.last)}</span><i class="ti ti-chevron-right"></i></div>
     </div>`;
   }).join('');
+
+  // ---- pager ----
+  const to = Math.min(owners.length, from + per);
+  let btns = `<button onclick="libGo(1)" ${libPage === 1 ? 'disabled' : ''} title="First"><i class="ti ti-chevrons-left"></i></button>` +
+             `<button onclick="libGo(${libPage - 1})" ${libPage === 1 ? 'disabled' : ''} title="Previous"><i class="ti ti-chevron-left"></i></button>`;
+  const s0 = Math.max(1, Math.min(libPage - 2, pages - 4)), e0 = Math.min(pages, s0 + 4);
+  for (let p = s0; p <= e0; p++) btns += `<button class="${p === libPage ? 'on' : ''}" onclick="libGo(${p})">${p}</button>`;
+  btns += `<button onclick="libGo(${libPage + 1})" ${libPage === pages ? 'disabled' : ''} title="Next"><i class="ti ti-chevron-right"></i></button>` +
+          `<button onclick="libGo(${pages})" ${libPage === pages ? 'disabled' : ''} title="Last"><i class="ti ti-chevrons-right"></i></button>`;
+  pager.innerHTML = `<div class="lp-info">Showing ${from + 1} \u2013 ${to} of ${owners.length} contributor${owners.length === 1 ? '' : 's'}</div><div class="lp-btns">${btns}</div>`;
+  pager.classList.add('has');
 }
 
 /* ---------- ADMIN ANALYTICS ---------- */
