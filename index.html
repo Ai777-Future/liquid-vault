@@ -1279,7 +1279,7 @@ body.lib-on .lib-pager.has{display:flex}
 #chatModal .chat-head-actions .phi-btn:hover{background:var(--hover);color:var(--text)}
 #chatModal .chat-head-actions .phi-btn svg{width:20px;height:20px;vertical-align:0 !important}
 
-#chatModal .chat-msgs{gap:2px;padding:14px 14px 10px;background-color:var(--cw-color,var(--bg));background-image:var(--cw-img,radial-gradient(color-mix(in srgb,var(--text) 7%,transparent) 1px,transparent 1.3px));background-size:var(--cw-size,22px 22px)}
+#chatModal .chat-msgs{gap:2px;padding:14px 14px 10px;background-color:var(--cw-color,var(--bg));background-image:var(--cw-img,radial-gradient(color-mix(in srgb,var(--text) 7%,transparent) 1px,transparent 1.3px));background-size:var(--cw-size,22px 22px);background-position:var(--cw-pos,0 0);background-repeat:var(--cw-rep,repeat)}
 #chatModal .chat-msg{max-width:min(76%,580px);gap:2px;margin-bottom:6px}
 #chatModal .chat-bubble{padding:6px 10px 5px;border-radius:12px 12px 12px 3px;font-size:14.5px;line-height:1.42;box-shadow:0 1px 1px rgba(0,0,0,.16);position:relative;word-break:break-word}
 #chatModal .chat-msg.mine .chat-bubble{background:var(--ct-mine,#2158d6) !important;border:0;border-radius:12px 12px 3px 12px;color:#fff;box-shadow:0 1px 1px rgba(0,0,0,.2)}
@@ -1297,6 +1297,7 @@ html[data-theme="dark"] .ct-prev .b.out{background:var(--ct-mine-d)}
 .ct-walls{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
 .ct-wall{border:2px solid var(--border);border-radius:12px;height:72px;cursor:pointer;display:flex;align-items:flex-end;padding:6px 8px;font-size:11.5px;font-weight:600;color:var(--text);text-align:left}
 .ct-wall.on{border-color:var(--btn)}
+.ct-wall.ct-up{justify-content:center;align-items:center;text-align:center;background:var(--bg3);border-style:dashed}
 #chatModal .chat-who{display:block;font-size:12.5px;font-weight:700;margin-bottom:2px;line-height:1.2}
 #chatModal .chat-foot{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin:3px -2px -1px 14px;font-size:11px;line-height:1;color:var(--text3);user-select:none}
 #chatModal .chat-msg.mine .chat-foot,#chatModal .chat-msg.mine .chat-tick{color:rgba(255,255,255,.75)}
@@ -2237,7 +2238,9 @@ html[data-theme="dark"] .ct-prev .b.out{background:var(--ct-mine-d)}
     <div class="modal-body">
       <div class="form-group full"><div class="ct-prev" id="ctPrev"><div class="b in">Hey, how is it going?</div><div class="b out">All good. Do you like this theme?</div></div></div>
       <div class="form-group full"><label class="form-label">Bubble color</label><div class="ct-sw" id="ctSwatches"></div></div>
-      <div class="form-group full"><label class="form-label">Wallpaper</label><div class="ct-walls" id="ctWalls"></div></div>
+      <div class="form-group full"><label class="form-label">Wallpaper</label><div class="ct-walls" id="ctWalls"></div>
+        <input type="file" id="ctFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden onchange="ctPickFile(event)" />
+        <div class="p-sub" style="margin-top:8px">Your own photo is resized and shared only with the two of you.</div></div>
     </div>
     <div class="modal-footer" style="display:flex;gap:10px;justify-content:flex-end;padding:14px 20px">
       <button class="btn btn-ghost" onclick="chatThemeSave(true)">Reset to default</button>
@@ -4438,11 +4441,22 @@ const CT_WALLS = [
   { k: 'grid',    n: 'Grid',     c: 'var(--bg)', i: 'linear-gradient(color-mix(in srgb,var(--text) 6%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--text) 6%,transparent) 1px,transparent 1px)', s: '26px 26px' },
   { k: 'stripes', n: 'Stripes',  c: 'var(--bg)', i: 'repeating-linear-gradient(45deg,color-mix(in srgb,var(--text) 5%,transparent) 0 2px,transparent 2px 14px)', s: 'auto' }
 ];
-let chatThemeCur = { c: 'blue', w: 'default' };
-let ctDraft = { c: 'blue', w: 'default' };
+let chatThemeCur = { c: 'blue', w: 'default', img: null };
+let chatThemeUrl = '';
+let ctDraft = { c: 'blue', w: 'default', blob: null, url: '' };
+const CT_DIM = 'linear-gradient(color-mix(in srgb,var(--bg) 30%,transparent),color-mix(in srgb,var(--bg) 30%,transparent))';
 function ctColor(k){ return CT_COLORS.find(x => x.k === k) || CT_COLORS[0]; }
 function ctWall(k){ return CT_WALLS.find(x => x.k === k) || CT_WALLS[0]; }
 function ctWallStyle(w){ return 'background-color:' + w.c + ';background-image:' + w.i + ';background-size:' + w.s; }
+function ctPhotoStyle(url){ return 'background-image:' + CT_DIM + ',url("' + url + '");background-size:100% 100%,cover;background-position:center;background-repeat:no-repeat'; }
+function ctSafeUrl(u){ return typeof u === 'string' && /^(https:|blob:)/.test(u) && !/["'()\s]/.test(u); }
+async function ctSignedUrl(path){
+  const c = chatImgCache[path];
+  if (c && Date.now() - c.t < 50 * 60 * 1000) return c.u;
+  const { data } = await sb.storage.from('chat-images').createSignedUrl(path, 3600);
+  if (data && data.signedUrl) { chatImgCache[path] = { u: data.signedUrl, t: Date.now() }; return data.signedUrl; }
+  return '';
+}
 function chatIsThemeMsg(m){ return !!m && typeof m.body === 'string' && m.body.startsWith(CT_PREFIX); }
 function chatThemeLineHtml(m){
   const who = (m.sender_id === currentUser.id) ? 'You' : chatNm(m.sender_id);
@@ -4451,50 +4465,102 @@ function chatThemeLineHtml(m){
   return '<div class="chat-sys" id="cm_' + m.id + '"><span>' + esc(who) + (reset ? ' reset the chat theme' : ' changed the chat theme') + '</span></div>';
 }
 function chatThemeApply(t){
-  const col = ctColor(t && t.c), wall = ctWall(t && t.w);
-  chatThemeCur = { c: col.k, w: wall.k };
+  const col = ctColor(t && t.c);
+  const custom = !!(t && t.w === 'custom' && t.img);
+  const wall = ctWall(custom ? 'plain' : (t && t.w));
+  chatThemeCur = { c: col.k, w: custom ? 'custom' : wall.k, img: custom ? t.img : null };
+  chatThemeUrl = '';
   const el = document.getElementById('chatMsgsEl'); if (!el) return;
   el.style.setProperty('--ct-mine', col.l);
   el.style.setProperty('--ct-mine-d', col.d);
   el.style.setProperty('--cw-color', wall.c);
   el.style.setProperty('--cw-img', wall.i);
   el.style.setProperty('--cw-size', wall.s);
+  el.style.setProperty('--cw-pos', '0 0');
+  el.style.setProperty('--cw-rep', 'repeat');
+  if (custom) {
+    const path = t.img;
+    ctSignedUrl(path).then(u => {
+      if (!ctSafeUrl(u) || chatThemeCur.img !== path) return;
+      chatThemeUrl = u;
+      el.style.setProperty('--cw-img', CT_DIM + ',url("' + u + '")');
+      el.style.setProperty('--cw-size', '100% 100%,cover');
+      el.style.setProperty('--cw-pos', 'center');
+      el.style.setProperty('--cw-rep', 'no-repeat');
+    }).catch(() => {});
+  }
 }
 async function chatThemeLoad(cid, tok){
   const c = chatActive;
   if (!c || c.id !== cid || c._kind !== 'dm') return;
-  const { data } = await sb.from('chat_themes').select('color,wall').eq('conversation_id', cid).maybeSingle();
+  const { data } = await sb.from('chat_themes').select('color,wall,wall_image').eq('conversation_id', cid).maybeSingle();
   if (!chatActive || chatActive.id !== cid) return;
   if (tok !== undefined && tok !== chatOpenTok) return;
-  chatThemeApply(data ? { c: data.color, w: data.wall } : null);
+  chatThemeApply(data ? { c: data.color, w: data.wall, img: data.wall_image } : null);
 }
 function chatThemeOpen(){
   if (!chatActive || chatActive._kind !== 'dm' || !chatIsMember(chatActive)) return;
-  ctDraft = { c: chatThemeCur.c, w: chatThemeCur.w };
+  if (ctDraft.url) { try { URL.revokeObjectURL(ctDraft.url); } catch (e) {} }
+  ctDraft = { c: chatThemeCur.c, w: chatThemeCur.w, blob: null, url: '' };
   ctRender();
   show('chatThemeModal');
 }
 function ctPick(kind, k){ ctDraft[kind] = k; ctRender(); }
+async function ctPickFile(e){
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (!f.type || !f.type.startsWith('image/')) { showToast('Please choose an image file', 'error'); return; }
+  try {
+    let blob = await chatShrink(f, 1600, 0.8);
+    if (blob.size > 1.5 * 1024 * 1024) blob = await chatShrink(f, 1200, 0.65);
+    if (blob.size > CHAT_IMG_MAX) throw new Error('Image is too large');
+    if (ctDraft.url) { try { URL.revokeObjectURL(ctDraft.url); } catch (x) {} }
+    ctDraft.blob = blob; ctDraft.url = URL.createObjectURL(blob); ctDraft.w = 'custom';
+    ctRender();
+  } catch (err) { showToast(err.message || 'Could not use this image', 'error'); }
+}
 function ctRender(){
   document.getElementById('ctSwatches').innerHTML = CT_COLORS.map(c =>
     `<button type="button" class="${c.k === ctDraft.c ? 'on' : ''}" style="background:${c.l}" title="${c.n}" aria-label="${c.n}" onclick="ctPick('c','${c.k}')"></button>`).join('');
-  document.getElementById('ctWalls').innerHTML = CT_WALLS.map(w =>
-    `<button type="button" class="ct-wall${w.k === ctDraft.w ? ' on' : ''}" style="${ctWallStyle(w)}" onclick="ctPick('w','${w.k}')">${esc(w.n)}</button>`).join('');
+  const photoUrl = ctDraft.url || chatThemeUrl;
+  const hasPhoto = ctSafeUrl(photoUrl);
+  let tiles = `<button type="button" class="ct-wall ct-up" onclick="document.getElementById('ctFile').click()"><span><i class="ti ti-photo-up"></i> Upload photo</span></button>`;
+  if (hasPhoto) tiles += `<button type="button" class="ct-wall${ctDraft.w === 'custom' ? ' on' : ''}" style="${esc(ctPhotoStyle(photoUrl))}" onclick="ctPick('w','custom')">Your photo</button>`;
+  tiles += CT_WALLS.map(w =>
+    `<button type="button" class="ct-wall${w.k === ctDraft.w ? ' on' : ''}" style="${esc(ctWallStyle(w))}" onclick="ctPick('w','${w.k}')">${esc(w.n)}</button>`).join('');
+  document.getElementById('ctWalls').innerHTML = tiles;
   const prev = document.getElementById('ctPrev'), col = ctColor(ctDraft.c);
-  prev.setAttribute('style', ctWallStyle(ctWall(ctDraft.w)));
+  if (ctDraft.w === 'custom' && hasPhoto) prev.setAttribute('style', ctPhotoStyle(photoUrl));
+  else prev.setAttribute('style', ctWallStyle(ctWall(ctDraft.w === 'custom' ? 'plain' : ctDraft.w)));
   prev.style.setProperty('--ct-mine', col.l);
   prev.style.setProperty('--ct-mine-d', col.d);
 }
 async function chatThemeSave(reset){
   if (!chatActive || chatActive._kind !== 'dm' || !chatIsMember(chatActive)) return;
   const t = reset ? { c: 'blue', w: 'default' } : { c: ctDraft.c, w: ctDraft.w };
-  if (t.c === chatThemeCur.c && t.w === chatThemeCur.w) { closeModal('chatThemeModal'); return; }
+  const newPhoto = !reset && t.w === 'custom' && !!ctDraft.blob;
+  if (t.c === chatThemeCur.c && t.w === chatThemeCur.w && !newPhoto) { closeModal('chatThemeModal'); return; }
+  let imgPath = null;
+  if (!reset && t.w === 'custom') {
+    if (newPhoto) {
+      setBtn('chatThemeBtn', true, 'Uploading...');
+      try { imgPath = await chatUpload(chatActive.id, ctDraft.blob, 'jpg'); }
+      catch (err) { setBtn('chatThemeBtn', false, 'Apply'); showToast('Upload error: ' + (err.message || 'failed'), 'error'); return; }
+    } else imgPath = chatThemeCur.img;
+    if (!imgPath) { showToast('Choose a photo first', 'warn'); return; }
+  }
   setBtn('chatThemeBtn', true, 'Applying...');
-  const { error } = await sb.rpc('chat_set_theme', { p_cid: chatActive.id, p_color: t.c, p_wall: t.w, p_reset: !!reset });
+  const { error } = await sb.rpc('chat_set_theme', { p_cid: chatActive.id, p_color: t.c, p_wall: t.w, p_reset: !!reset, p_image: imgPath });
   setBtn('chatThemeBtn', false, 'Apply');
-  if (error) { showToast('Theme error: ' + error.message, 'error'); return; }
+  if (error) {
+    if (newPhoto && imgPath) { try { sb.storage.from('chat-images').remove([imgPath]); } catch (e) {} }
+    showToast('Theme error: ' + error.message, 'error');
+    return;
+  }
+  const old = chatThemeCur.img;
+  if (old && old !== imgPath) { try { sb.storage.from('chat-images').remove([old]); } catch (e) {} }
   closeModal('chatThemeModal');
-  chatThemeApply(t);
+  chatThemeApply({ c: t.c, w: t.w, img: imgPath });
   showToast(reset ? 'Chat theme reset' : 'Chat theme updated');
 }
 
