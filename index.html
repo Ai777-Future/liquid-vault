@@ -1304,6 +1304,60 @@ html[data-theme="dark"] #chatModal .chat-msg.mine .chat-bubble{background:#1c46a
   .chat-head-av{width:38px;height:38px}
 }
 
+/* ===== library + role card polish ===== */
+.role-extra{position:relative;display:flex;align-items:center;margin-left:auto;flex-shrink:0}
+.role-extra .rx{display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px 20px;border-left:1px solid var(--border)}
+.role-extra .rx b{font-family:var(--display);font-size:22px;font-weight:700;line-height:1;color:var(--text)}
+.role-extra .rx span{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--text3);white-space:nowrap}
+.role-extra .rx span .ti{font-size:13px}
+.role-extra .rx:nth-child(1) span .ti{color:var(--green)}
+.role-extra .rx:nth-child(2) span .ti{color:var(--success)}
+.role-extra .rx:nth-child(3) span .ti{color:var(--amber)}
+@media(max-width:1400px){.role-extra .rx{padding:2px 12px}.role-extra .rx:nth-child(3){display:none}}
+.lib-pct-m{display:none}
+.lib-stats .stat-card{gap:14px;padding:18px}
+.lib-stats .stat-body .stat-lbl,.lib-stats .stat-lbl.lt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-stats .stat-spark{display:block;width:clamp(64px,30%,100px)}
+.lib-card .pub-folder-name{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;line-height:1.25}
+.lib-card .pub-folder-meta,.lib-folder-pill{white-space:nowrap}
+.lib-stack{width:112px;height:84px}
+.lib-stack .ls.l1,.lib-stack .ls.l2,.lib-stack .ls.l3{width:84px;height:66px}
+.lib-stack .ls.l1{left:0;top:16px}
+.lib-stack .ls.l2{left:14px;top:8px}
+.lib-stack .ls.l3{left:28px;top:0}
+@media(max-width:860px){
+  body.lib-on .lib-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:10px;padding:12px 14px 0}
+  .lib-stats .stat-card{min-height:0;padding:12px;gap:10px}
+  .lib-stats .stat-ic{width:38px;height:38px;border-radius:11px}
+  .lib-stats .stat-ic .ti{font-size:19px}
+  .lib-stats .stat-val{font-size:22px}
+  .lib-stats .stat-lbl.lt{font-size:12px;margin-bottom:2px}
+  .lib-stats .stat-spark,.lib-ring{display:none}
+  .lib-pct-m{display:inline}
+  .lib-delta{font-size:11.5px;margin-top:2px}
+  .lib-filters{flex-wrap:wrap}
+  .lib-search{flex:1 1 100%}
+  .lib-sel{flex:1 1 0;min-width:0}
+  .lib-sel>.ti:first-child{display:none}
+  .lib-sel select{padding:0 24px 0 12px;font-size:13px;height:44px}
+  .lib-sel .lib-caret{right:8px;font-size:15px}
+  .lib-search input{font-size:16px;height:44px}
+  .pub-folder.lib-card{padding:14px 16px 0}
+  .lib-card-main{gap:12px;min-height:0;padding-bottom:14px}
+  .lib-card .pub-folder-icon{width:52px;height:52px;font-size:17px;border-radius:14px}
+  .lib-card .pub-folder-info{gap:6px}
+  .lib-card .pub-folder-name{font-size:16px}
+  .lib-card .pub-folder-meta{font-size:13px}
+  .lib-folder-pill{height:26px;font-size:12px;padding:0 10px}
+  .lib-stack{width:92px;height:70px;margin-right:0}
+  .lib-stack .ls.l1,.lib-stack .ls.l2,.lib-stack .ls.l3{width:68px;height:54px}
+  .lib-stack .ls.l1{left:0;top:15px}
+  .lib-stack .ls.l2{left:12px;top:8px}
+  .lib-stack .ls.l3{left:24px;top:0}
+  .lib-card .pub-folder-foot{margin:0 -16px;padding:11px 16px;font-size:12.5px}
+  .lib-crown{width:30px;height:30px}
+}
+
 </style>
 </head>
 <body>
@@ -1486,7 +1540,7 @@ html[data-theme="dark"] #chatModal .chat-msg.mine .chat-bubble{background:#1c46a
     <div class="stat-cards">
       <div class="stat-card"><div class="stat-ic"><i class="ti ti-stack-2"></i></div><div class="stat-body"><span class="stat-val" id="statTotal">0</span><span class="stat-lbl">Total Sections</span></div><div class="stat-spark" id="sparkSections"></div></div>
       <div class="stat-card"><div class="stat-ic pu"><i class="ti ti-folder"></i></div><div class="stat-body"><span class="stat-val" id="statFolders">0</span><span class="stat-lbl">Total Folders</span></div><div class="stat-spark" id="sparkFolders"></div></div>
-      <div class="stat-card"><div class="stat-ic am"><i class="ti ti-crown"></i></div><div class="stat-body"><span class="stat-val sm" id="statUsers">--</span><span class="stat-lbl">Current Role</span></div></div>
+      <div class="stat-card"><div class="stat-ic am"><i class="ti ti-crown"></i></div><div class="stat-body"><span class="stat-val sm" id="statUsers">--</span><span class="stat-lbl">Current Role</span></div><div class="role-extra" id="statRoleExtra"></div></div>
     </div>
     <div class="lib-stats" id="libStats">
       <div class="stat-card"><div class="stat-ic"><i class="ti ti-stack-2"></i></div><div class="stat-body"><span class="stat-lbl lt">Total Sections</span><span class="stat-val" id="libSecN">0</span><span class="lib-delta" id="libSecD"></span></div><div class="stat-spark" id="libSecSp"></div></div>
@@ -2799,6 +2853,8 @@ function exitPublicView() {
   document.getElementById('publicLibBtn').classList.remove('active');
   document.getElementById('addSectionBtn').style.display = 'flex';
   const hi = document.getElementById('headerIcon'); if (hi) hi.className = 'ti ti-folder-open';
+  const ht = document.getElementById('headerTitle');
+  if (ht && ht.textContent === 'Public Library') { const ff = folders.find(x => x.id === activeFolderId); setEl('headerTitle', ff ? ff.name : 'All Sections'); setEl('headerPath', ff ? 'Sections in this folder.' : LV_SUB_ALL); }
   const gg = document.getElementById('sectionsGrid'); if (gg) gg.classList.remove('lib-grid','lib-list');
 }
 
@@ -7070,13 +7126,18 @@ let lvChartUid = 0;
 function lvNice(max){ const m = Math.max(4, max); const step = Math.ceil(m / 4); return step * 4; }
 function lvDayTip(x){ return '<small>' + x.d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) + '</small>' + x.n; }
 
-function lvSpark(id, vals, cum){
+function lvBase(list, days){
+  const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (days - 1));
+  const t = d.getTime();
+  return (list || []).filter(x => new Date(x.created_at).getTime() < t).length;
+}
+function lvSpark(id, vals, cum, base){
   const el = document.getElementById(id); if (!el) return;
   let v = vals.slice();
-  if (cum) { let t = 0; v = v.map(x => (t += x)); }
+  if (cum) { let t = base || 0; v = v.map(x => (t += x)); }
   if (v.length < 2 || Math.max(...v) === 0) { el.innerHTML = ''; return; }
-  const W = 110, H = 40, mn = Math.min(...v), mx = Math.max(...v), rg = (mx - mn) || 1;
-  const pts = v.map((x, i) => [i * W / (v.length - 1), H - 4 - (x - mn) / rg * (H - 10)]);
+  const W = 110, H = 40, mn = Math.min(...v), mx = Math.max(...v), rg = (mx - mn) || 1, flat = mx === mn;
+  const pts = v.map((x, i) => [i * W / (v.length - 1), flat ? H * 0.42 : H - 4 - (x - mn) / rg * (H - 10)]);
   let d = 'M' + pts[0][0] + ',' + pts[0][1];
   for (let i = 1; i < pts.length; i++) { const cx = (pts[i - 1][0] + pts[i][0]) / 2; d += ' C' + cx + ',' + pts[i - 1][1] + ' ' + cx + ',' + pts[i][1] + ' ' + pts[i][0] + ',' + pts[i][1]; }
   const gid = 'sg' + (++lvChartUid);
@@ -7231,12 +7292,22 @@ function lvFavBtn(s){
 }
 
 /* ---------- STATS ---------- */
+function lvRoleExtra(){
+  const el = document.getElementById('statRoleExtra'); if (!el) return;
+  const mine = sections || [];
+  const pub = mine.filter(s => s.is_public).length;
+  const copies = mine.reduce((t, x) => t + (x.copy_count || 0), 0);
+  const favs = mine.filter(s => s.is_fav).length;
+  const cell = (n, l, ic) => '<div class="rx"><b>' + n + '</b><span><i class="ti ti-' + ic + '"></i>' + l + '</span></div>';
+  el.innerHTML = cell(pub, 'Public', 'world') + cell(copies, 'Copies', 'copy') + cell(favs, 'Favorites', 'star');
+}
 function updateStats(){
   setEl('statTotal', sections.length);
   setEl('statFolders', folders.length);
   setEl('statUsers', isSuper ? 'Main Admin' : (isAdmin ? 'Admin' : 'User'));
-  lvSpark('sparkSections', lvDaily(sections, 14).map(x => x.n), true);
-  lvSpark('sparkFolders', lvDaily(folders, 14).map(x => x.n), true);
+  lvSpark('sparkSections', lvDaily(sections, 14).map(x => x.n), true, lvBase(sections, 14));
+  lvSpark('sparkFolders', lvDaily(folders, 14).map(x => x.n), true, lvBase(folders, 14));
+  lvRoleExtra();
 }
 
 /* ---------- PUBLIC LIBRARY ---------- */
@@ -7274,8 +7345,8 @@ function libDelta(id, list){
   el.className = 'lib-delta';
   el.innerHTML = '<i class="ti ti-arrow-up"></i> +' + pct + '%';
 }
-function libSparkC(id, vals, color){
-  lvSpark(id, vals, true);
+function libSparkC(id, vals, color, base){
+  lvSpark(id, vals, true, base);
   const el = document.getElementById(id); if (!el || !color) return;
   el.querySelectorAll('stop').forEach(s => s.setAttribute('stop-color', color));
   el.querySelectorAll('path[style]').forEach(p => p.style.stroke = color);
@@ -7293,13 +7364,14 @@ function libStats(owners){
   // contributors: one entry per user, dated by their first public section
   const ud = {}; publicSections.forEach(s => { const t = new Date(s.created_at).getTime(); if (!ud[s.user_id] || t < ud[s.user_id]) ud[s.user_id] = t; });
   const userList = Object.values(ud).map(t => ({ created_at: new Date(t).toISOString() }));
-  libSparkC('libSecSp', lvDaily(publicSections, 14).map(x => x.n), 'var(--cyan)');
-  libSparkC('libFolSp', lvDaily(folderList, 14).map(x => x.n), 'var(--purple)');
-  libSparkC('libUsrSp', lvDaily(userList, 14).map(x => x.n), 'var(--cyan)');
+  libSparkC('libSecSp', lvDaily(publicSections, 14).map(x => x.n), 'var(--cyan)', lvBase(publicSections, 14));
+  libSparkC('libFolSp', lvDaily(folderList, 14).map(x => x.n), 'var(--purple)', lvBase(folderList, 14));
+  libSparkC('libUsrSp', lvDaily(userList, 14).map(x => x.n), 'var(--green)', lvBase(userList, 14));
   // storage ring
   const used = publicSections.reduce((t, x) => t + libBytes(x), 0);
   const pct = Math.min(100, used / LIB_QUOTA * 100);
   setEl('libStoN', libFmt(used));
+  document.getElementById('libStoOf').innerHTML = 'of 2 GB<span class="lib-pct-m"> \u00b7 ' + (pct < 1 && used ? '<1' : Math.round(pct)) + '%</span>';
   const R = 27, C = 2 * Math.PI * R, dash = Math.max(pct > 0 ? 3 : 0, pct / 100 * C);
   document.getElementById('libStoRing').innerHTML =
     '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="' + R + '" fill="none" style="stroke:var(--border-strong)" stroke-width="5" opacity=".55"/>' +
@@ -7432,7 +7504,7 @@ function lvRenderAnalytics(){
   setEl('anCopies', secs.reduce((t, x) => t + (x.copy_count || 0), 0));
   const delta = (id, n) => { const el = document.getElementById(id); if (!el) return; el.className = 'kpi-delta' + (n ? '' : ' flat'); el.innerHTML = '<i class="ti ti-' + (n ? 'trending-up' : 'minus') + '"></i> ' + (n ? '+' + n : 'No change') + ' this week'; };
   delta('dUsers', last7(u)); delta('dSections', last7(sd)); delta('dFolders', last7(fd));
-  lvSpark('spUsers', u.map(x => x.n), true); lvSpark('spSections', sd.map(x => x.n), true); lvSpark('spFolders', fd.map(x => x.n), true);
+  lvSpark('spUsers', u.map(x => x.n), true, lvBase(profiles, 14)); lvSpark('spSections', sd.map(x => x.n), true, lvBase(secs, 14)); lvSpark('spFolders', fd.map(x => x.n), true, lvBase(fols, 14));
   document.getElementById('anUsersChart').innerHTML = lvAreaChart(u);
   document.getElementById('anSectionsChart').innerHTML = lvBarChart(sd);
   const top = secs.filter(x => (x.copy_count || 0) > 0).sort((a, b) => (b.copy_count || 0) - (a.copy_count || 0)).slice(0, 5);
