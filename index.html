@@ -1305,6 +1305,10 @@ html[data-theme="dark"] #chatModal .chat-msg.mine .chat-bubble{background:#1c46a
 .cp-btn{flex:none;width:38px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--text2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:color .15s,background .15s;font:700 12px var(--code)}
 .cp-btn:hover{color:var(--text);background:var(--hover)}
 .cp-btn svg{display:block}
+.cp-mic{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.cp-mic.rec{color:#fff;background:var(--red);animation:vmPulse 1.2s ease-in-out infinite}
+@keyframes vmPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--red) 50%,transparent)}50%{box-shadow:0 0 0 7px transparent}}
+.chat-tools .cp-lang{width:30px;font-size:10.5px;font-weight:700;letter-spacing:.3px}
 .chat-send{flex:none;width:48px;height:48px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--btn);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px color-mix(in srgb,var(--btn) 38%,transparent);transition:background .15s,transform .1s}
 .chat-send:hover{background:var(--btn-h)}
 .chat-send:active{transform:scale(.94)}
@@ -2189,6 +2193,8 @@ html[data-theme="dark"] #chatModal .chat-msg.mine .chat-bubble{background:#1c46a
               <button type="button" class="cp-btn" title="Emoji" onclick="chatToggleEmoji()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg></button>
               <textarea class="form-input" id="chatInput" rows="1" placeholder="Message" title="Enter to send, Shift+Enter for new line, ``` for code" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();chatSend();}" oninput="chatAutoGrow()"></textarea>
               <div class="chat-tools">
+                <button type="button" class="cp-btn cp-mic" id="chatMicBtn" title="Hold to speak. Tap once to keep listening, tap again to stop." aria-label="Voice typing" onpointerdown="vmDown(event)" onpointerup="vmUp(event)" onpointercancel="vmUp(event)" oncontextmenu="return false" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();VM.on?vmStop():vmStart();}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg></button>
+                <button type="button" class="cp-btn cp-lang" id="chatLangBtn" onclick="vmToggleLang()" title="Voice language (EN / HI)">EN</button>
                 <label class="cp-btn" title="Attach a code file (max 300 KB)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg><input type="file" hidden onchange="chatPickFile(event)" accept=".liquid,.js,.css,.json,.html,.txt,.md,.scss,.ts,.jsx,.tsx,.xml,.yml,.yaml,text/*" /></label>
                 <label class="cp-btn" title="Send an image (PNG, JPG, WEBP, GIF, max 3 MB)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><input type="file" hidden onchange="chatPickImageEv(event)" accept="image/png,image/jpeg,image/webp,image/gif" /></label>
                 <button type="button" class="cp-btn cp-code" title="Insert a code block" onclick="chatInsertCode()">&lt;/&gt;</button>
@@ -3650,6 +3656,7 @@ async function chatStart() {
 }
 
 function chatStop() {
+  try { vmStop(true); } catch (e) {}
   clearInterval(chatTimer);
   clearTimeout(chatRefreshTimer);
   if (chatChan) { sb.removeChannel(chatChan); chatChan = null; }
@@ -4376,7 +4383,89 @@ async function chatSaveEdit() {
 }
 
 // ---------- send ----------
+// ---------- Voice typing: hold the mic to dictate into the message box ----------
+const VM = { rec: null, on: false, latched: false, t0: 0, base: '', lang: 'en-IN', ignoreUp: false, stopping: false };
+try { VM.lang = localStorage.getItem('lv-voice-lang') || 'en-IN'; } catch (e) {}
+const VM_ANDROID = /Android/i.test(navigator.userAgent);
+function vmSupported(){ return window.SpeechRecognition || window.webkitSpeechRecognition; }
+function vmLangLabel(){ const e = document.getElementById('chatLangBtn'); if (e) e.textContent = VM.lang === 'hi-IN' ? 'HI' : 'EN'; }
+function vmToggleLang(){
+  vmStop(true);
+  VM.lang = VM.lang === 'hi-IN' ? 'en-IN' : 'hi-IN';
+  try { localStorage.setItem('lv-voice-lang', VM.lang); } catch (e) {}
+  vmLangLabel();
+  showToast('Voice language: ' + (VM.lang === 'hi-IN' ? 'Hindi' : 'English (India)'));
+}
+function vmUi(on){
+  const b = document.getElementById('chatMicBtn'); if (b) b.classList.toggle('rec', on);
+  const ta = document.getElementById('chatInput');
+  if (ta) { if (on) { VM.ph = ta.placeholder; ta.placeholder = 'Listening...'; } else if (VM.ph != null) { ta.placeholder = VM.ph; } }
+}
+function vmCurBase(){ const ta = document.getElementById('chatInput'); return ta && ta.value ? ta.value.replace(/\s+$/, '') + ' ' : ''; }
+function vmStart(){
+  const SR = vmSupported();
+  if (!SR) { showToast('Voice typing is not supported in this browser. Use Chrome, Edge or Safari.', 'warn'); return false; }
+  if (!chatActive || chatSending) return false;
+  VM.base = vmCurBase(); VM.on = true; VM.stopping = false;
+  vmUi(true); vmBegin();
+  return true;
+}
+function vmBegin(){
+  const SR = vmSupported(); if (!SR) return;
+  const r = new SR();
+  r.lang = VM.lang; r.interimResults = true; r.maxAlternatives = 1;
+  r.continuous = !VM_ANDROID;   // Android Chrome repeats words in continuous mode, so it restarts per phrase instead
+  r.onresult = ev => {
+    let t = '';
+    for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript;
+    const ta = document.getElementById('chatInput'); if (!ta) return;
+    ta.value = VM.base + t.replace(/^\s+/, '');
+    chatAutoGrow(); ta.scrollTop = ta.scrollHeight;
+  };
+  r.onerror = ev => {
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { VM.on = false; showToast('Microphone is blocked. Allow mic access for this site in the browser settings.', 'error'); }
+    else if (ev.error === 'audio-capture') { VM.on = false; showToast('No microphone found', 'error'); }
+    else if (ev.error === 'network') { VM.on = false; showToast('Voice typing needs an internet connection', 'error'); }
+  };
+  r.onend = () => {
+    if (VM.on && !VM.stopping && VM.rec === r) {   // browser ended the phrase while the mic is still held: keep the text and listen again
+      VM.base = vmCurBase();
+      try { vmBegin(); return; } catch (e) {}
+    }
+    if (VM.rec === r) { VM.on = false; vmUi(false); }
+  };
+  VM.rec = r;
+  try { r.start(); } catch (e) { VM.on = false; vmUi(false); }
+}
+function vmStop(discard){
+  VM.latched = false;
+  const r = VM.rec;
+  if (!VM.on && !r) return;
+  VM.stopping = true; VM.on = false;
+  if (r) {
+    if (discard) { r.onresult = null; try { r.abort(); } catch (e) {} }
+    else { try { r.stop(); } catch (e) {} }
+  }
+  vmUi(false);
+}
+function vmDown(e){
+  e.preventDefault();
+  if (VM.on) { VM.ignoreUp = true; vmStop(); return; }   // tapping while it listens stops it
+  VM.ignoreUp = false; VM.t0 = Date.now();
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {}
+  vmStart();
+}
+function vmUp(){
+  if (VM.ignoreUp) { VM.ignoreUp = false; return; }
+  if (!VM.on) return;
+  if (Date.now() - VM.t0 < 400) { VM.latched = true; showToast('Listening... tap the mic again to stop'); }   // quick tap keeps it on
+  else vmStop();                                                                                           // long hold: stop on release
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) vmStop(true); });
+try { vmLangLabel(); } catch (e) {}
+
 async function chatSend() {
+  vmStop(true);
   if (!chatActive || !chatIsMember(chatActive) || chatSending) return;
   if (chatEditing) return chatSaveEdit();
   const ta = document.getElementById('chatInput');
