@@ -6650,7 +6650,8 @@ openProfile = function(uid){
   _lvOP(uid);
   const self = !uid || (currentUser && uid === currentUser.id);
   document.getElementById('profPassBox').style.display = self ? '' : 'none';
-  document.getElementById('profPassForm').style.display = 'none';
+  document.getElementById('profTabPass').style.display = self ? '' : 'none';
+  document.getElementById('profPassForm').style.display = 'flex';
   ['curPass', 'chgPass', 'chgPass2'].forEach(id => { document.getElementById(id).value = ''; });
   setEl('profPassMsg', '');
 };
@@ -6675,8 +6676,7 @@ async function saveNewPassword(){
   btn.disabled = false;
   if (error) { msg(error.message); return; }
   ['curPass', 'chgPass', 'chgPass2'].forEach(id => { document.getElementById(id).value = ''; });
-  document.getElementById('profPassForm').style.display = 'none';
-  setEl('profPassMsg', '');
+  msg('Password updated', true);
   showToast('Password changed');
 }
 
@@ -8479,6 +8479,8 @@ function lvProfTab(t){
   document.getElementById('profTabDet').classList.toggle('on', !pass);
   document.getElementById('profTabPass').classList.toggle('on', pass);
   document.getElementById('profileModal').classList.toggle('prof-on-pass', pass);
+  const sb2 = document.getElementById('profSaveBtn');
+  if (sb2) sb2.style.visibility = pass ? 'hidden' : '';
 }
 
 </script>
