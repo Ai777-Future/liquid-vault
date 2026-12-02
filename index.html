@@ -1681,6 +1681,22 @@ html[data-theme="dark"] .ct-prev .b.out{background:var(--ct-mine-d)}
 .pk-new{font-size:9.5px;font-weight:800;letter-spacing:.06em;padding:2px 6px;border-radius:999px;color:#fff;background:linear-gradient(135deg,#2f6bff,#8b5cf6);line-height:1.2}
 @media(max-width:900px){#tvBtn{display:none !important}}
 
+/* popup settings card */
+.pk-set{border:1px solid var(--border2);background:linear-gradient(160deg,color-mix(in srgb,var(--btn) 10%,var(--card)),var(--card));border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.pk-set-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.pk-set-head b{display:block;font-size:15px;color:var(--text)}
+.pk-set-head span#pkSetInfo{display:block;font-size:12.5px;color:var(--text2);margin-top:2px}
+.pk-set-row{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.pk-set-row label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;color:var(--text2)}
+.pk-set-msg{font-size:12.5px;color:var(--amber);min-height:0}.pk-set-msg:empty{display:none}
+.pk-sw{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;font-size:13px;color:var(--text)}
+.pk-sw input{position:absolute;opacity:0;pointer-events:none}
+.pk-sw i{position:relative;width:46px;height:26px;border-radius:999px;background:var(--border-strong);transition:background .18s;flex:none}
+.pk-sw i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .18s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.pk-sw input:checked + i{background:var(--success)}
+.pk-sw input:checked + i::after{transform:translateX(20px)}
+.pk-sw input:disabled + i{opacity:.5}
+.pk-sw input:focus-visible + i{outline:2px solid var(--btn);outline-offset:2px}
 /* admin pane */
 #adminPanel[data-tab="toolverse"] .adm-pane[data-pane="toolverse"]{display:flex}
 .tv-src{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--border2);background:var(--sel);color:var(--green);white-space:nowrap}
@@ -2280,6 +2296,29 @@ html[data-theme="dark"] .ct-prev .b.out{background:var(--ct-mine-d)}
       
           </div>
           <div class="adm-pane" data-pane="toolverse">
+            <div class="pk-set">
+              <div class="pk-set-head">
+                <div><b>Popup settings</b><span id="pkSetInfo">Loading...</span></div>
+                <label class="pk-sw" title="Turn the popup on or off"><input type="checkbox" id="pkSetOn" onchange="pkSetRender()" /><i></i><span id="pkSetOnLbl">ON</span></label>
+              </div>
+              <div class="pk-set-row">
+                <label>Show the popup
+                  <select class="sort-select" id="pkSetPer" onchange="pkSetRender()">
+                    <option value="1">1 time a day (every 24 hours)</option>
+                    <option value="2">2 times a day (every 12 hours)</option>
+                    <option value="3">3 times a day (every 8 hours)</option>
+                    <option value="4">4 times a day (every 6 hours)</option>
+                    <option value="6">6 times a day (every 4 hours)</option>
+                    <option value="8">8 times a day (every 3 hours)</option>
+                    <option value="12">12 times a day (every 2 hours)</option>
+                    <option value="24" selected>24 times a day (every hour)</option>
+                  </select>
+                </label>
+                <button class="btn btn-primary" id="pkSetSave" onclick="pkSetSave()"><i class="ti ti-device-floppy"></i> Save</button>
+                <button class="phi-btn" onclick="pkSetPreview()"><i class="ti ti-eye"></i> Preview popup</button>
+              </div>
+              <div class="pk-set-msg" id="pkSetMsg"></div>
+            </div>
             <div class="adm-kpis">
               <div class="kpi"><div class="kpi-ic"><i class="ti ti-click"></i></div><div class="kpi-body"><span class="kpi-lbl">Total Clicks</span><span class="admin-stat-val" id="tvKTotal">0</span></div></div>
               <div class="kpi"><div class="kpi-ic cy"><i class="ti ti-users"></i></div><div class="kpi-body"><span class="kpi-lbl">Unique Users</span><span class="admin-stat-val" id="tvKUsers">0</span></div></div>
@@ -9083,13 +9122,14 @@ function lvProfTab(t){
 //  PageKit x ToolVerse  -  launch popup, redirect button, click tracking
 // ============================================================
 const PK_TV_URL = 'https://toolverse-app-six.vercel.app/';
-const PK_PROMO_GUEST_KEY = 'pk_tv_promo_guest_v1';   // front page popup: shown once per browser
-const PK_PROMO_APP_KEY   = 'pk_tv_promo_app_v1_';    // after login popup: shown once per user (+ user id)
-const PK_PROMO_DELAY     = 1200;                     // ms to wait before the popup appears
+const PK_PROMO_LAST_KEY = 'pk_promo_last_shown_v2';   // when this browser last saw the popup
+const PK_PROMO_DEFAULT  = { enabled: true, per_day: 24 };   // used until the admin saves settings (24/day = every hour)
+const PK_PROMO_TICK_MS  = 60 * 1000;                 // how often we check if the popup is due
+const PK_PROMO_CFG_TTL  = 5 * 60 * 1000;             // settings are re-read from Supabase every 5 min
 let pkPromoSrc = 'popup_guest';
 
-function pkSeen(key){ try{ return !!localStorage.getItem(key); }catch(e){ return false; } }
-function pkMark(key){ try{ localStorage.setItem(key, String(Date.now())); }catch(e){} }
+function pkLast(){ try{ return Number(localStorage.getItem(PK_PROMO_LAST_KEY)) || 0; }catch(e){ return 0; } }
+function pkMarkShown(){ try{ localStorage.setItem(PK_PROMO_LAST_KEY, String(Date.now())); }catch(e){} }
 
 function pkPromoOpen(src){
   const el = document.getElementById('pkPromo'); if (!el || el.classList.contains('on')) return;
@@ -9105,23 +9145,44 @@ function pkPromoClose(){
 }
 function pkPromoGo(){ pkPromoClose(); pkOpenToolVerse(pkPromoSrc); }
 
-function pkPromoMaybe(where){
-  if (where === 'guest') {
-    if (pkSeen(PK_PROMO_GUEST_KEY)) return;
-    pkMark(PK_PROMO_GUEST_KEY);                       // count it as seen the moment it shows
-    setTimeout(() => {
-      const g = document.getElementById('guestScreen');
-      if (g && g.style.display !== 'none' && !currentUser) pkPromoOpen('popup_guest');
-    }, PK_PROMO_DELAY);
-  } else if (where === 'app' && currentUser) {
-    const key = PK_PROMO_APP_KEY + currentUser.id;
-    if (pkSeen(key)) return;
-    pkMark(key);
-    setTimeout(() => {
-      const a = document.getElementById('mainApp');
-      if (a && a.style.display !== 'none' && currentUser) pkPromoOpen('popup_app');
-    }, PK_PROMO_DELAY + 400);
-  }
+// ---- popup settings (admin controlled, stored in Supabase table promo_settings) ----
+let pkCfg = null, pkCfgAt = 0;
+function pkCfgNorm(d){
+  const ok = d && typeof d === 'object' && !Array.isArray(d);
+  const per = ok ? Number(d.per_day) : NaN;
+  return { enabled: ok ? d.enabled !== false : PK_PROMO_DEFAULT.enabled,
+           per_day: per >= 1 && per <= 24 ? Math.round(per) : PK_PROMO_DEFAULT.per_day };
+}
+async function pkPromoCfg(force){
+  if (!force && pkCfg && Date.now() - pkCfgAt < PK_PROMO_CFG_TTL) return pkCfg;
+  let d = null;
+  try{ const r = await sb.from('promo_settings').select('*').eq('id', 1).maybeSingle(); d = r && r.data; }catch(e){}
+  pkCfg = pkCfgNorm(d); pkCfgAt = Date.now();
+  return pkCfg;
+}
+function pkIntervalMs(perDay){ return Math.round(24 * 60 * 60 * 1000 / perDay); }
+
+// decides if the popup is due right now; runs on a timer, on tab focus and when a screen appears
+let pkTickBusy = false;
+async function pkPromoTick(){
+  if (pkTickBusy || document.hidden) return;
+  const el = document.getElementById('pkPromo'); if (!el || el.classList.contains('on')) return;
+  const vis = id => { const n = document.getElementById(id); return !!(n && n.style.display && n.style.display !== 'none'); };
+  const inApp = !!currentUser && vis('mainApp');
+  const onGuest = !currentUser && vis('guestScreen');
+  if (!inApp && !onGuest) return;
+  const ae = document.activeElement;                                    // do not interrupt typing
+  if (ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable)) return;
+  if ([...document.querySelectorAll('.modal-overlay')].some(m => m.style.display && m.style.display !== 'none')) return;
+  pkTickBusy = true;
+  try{
+    const cfg = await pkPromoCfg();
+    if (!cfg.enabled) return;
+    if (Date.now() - pkLast() < pkIntervalMs(cfg.per_day)) return;
+    if (document.hidden || el.classList.contains('on')) return;
+    pkMarkShown();                                                      // counts from the moment it shows
+    pkPromoOpen(currentUser ? 'popup_app' : 'popup_guest');
+  } finally { pkTickBusy = false; }
 }
 
 // click tracking + redirect (opens ToolVerse in a new tab)
@@ -9129,7 +9190,7 @@ async function pkOpenToolVerse(source){
   const url = PK_TV_URL + '?utm_source=pagekit&utm_medium=' + encodeURIComponent(source || 'app');
   const w = window.open(url, '_blank');   // opened right inside the click so popup blockers allow it
   if (w) { try{ w.opener = null; }catch(e){} }
-  const log = pkLogClick(source);
+  const log = source === 'preview' ? Promise.resolve() : pkLogClick(source);
   if (!w) { try{ await Promise.race([log, new Promise(r => setTimeout(r, 1500))]); }catch(e){} location.href = url; }
   return log;
 }
@@ -9157,8 +9218,11 @@ async function pkLogClick(source){
     new MutationObserver(check).observe(el, { attributes: true, attributeFilter: ['style'] });
     check();
   };
-  watch('guestScreen', () => pkPromoMaybe('guest'));
-  watch('mainApp',     () => pkPromoMaybe('app'));
+  const later = () => setTimeout(pkPromoTick, 1200);
+  watch('guestScreen', later);
+  watch('mainApp',     later);
+  setInterval(pkPromoTick, PK_PROMO_TICK_MS);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) later(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') pkPromoClose(); });
   const ov = document.getElementById('pkPromo');
   if (ov) ov.addEventListener('click', e => { if (e.target === ov) pkPromoClose(); });
@@ -9166,11 +9230,46 @@ async function pkLogClick(source){
   document.querySelectorAll('.pk-year').forEach(n => n.textContent = y);
 })();
 
-// ---------------- admin: ToolVerse Clicks ----------------
+// ---------------- admin: popup settings ----------------
+async function pkSetLoad(){
+  const cfg = await pkPromoCfg(true);
+  const on = document.getElementById('pkSetOn'), per = document.getElementById('pkSetPer');
+  if (on) on.checked = cfg.enabled;
+  if (per) per.value = String(cfg.per_day);
+  const can_ = (typeof isSuper !== 'undefined') && isSuper;
+  ['pkSetOn','pkSetPer','pkSetSave'].forEach(id => { const n = document.getElementById(id); if (n) n.disabled = !can_; });
+  const m = document.getElementById('pkSetMsg');
+  if (m) m.textContent = can_ ? '' : 'Only the main admin can change these settings.';
+  pkSetRender();
+}
+function pkSetRender(){
+  const on = document.getElementById('pkSetOn'), per = document.getElementById('pkSetPer');
+  if (!on || !per) return;
+  const n = Number(per.value) || 24, hrs = 24 / n;
+  const every = hrs === 1 ? 'every hour' : hrs < 1 ? 'every ' + Math.round(hrs * 60) + ' minutes' : 'every ' + (Number.isInteger(hrs) ? hrs : hrs.toFixed(1)) + ' hours';
+  document.getElementById('pkSetOnLbl').textContent = on.checked ? 'ON' : 'OFF';
+  document.getElementById('pkSetInfo').textContent = on.checked ? 'Popup shows ' + n + ' time' + (n > 1 ? 's' : '') + ' a day (' + every + ') for each visitor.' : 'Popup is turned off for everyone.';
+  per.style.opacity = on.checked ? '1' : '.5';
+}
+async function pkSetSave(){
+  const enabled = document.getElementById('pkSetOn').checked;
+  const per_day = Number(document.getElementById('pkSetPer').value) || 24;
+  const btn = document.getElementById('pkSetSave'); if (btn) btn.disabled = true;
+  const { error } = await sb.from('promo_settings').upsert({ id: 1, enabled, per_day, updated_by: currentUser ? currentUser.id : null, updated_at: new Date().toISOString() });
+  if (btn) btn.disabled = false;
+  if (error) { showToast('Could not save: ' + (error.message || 'run pagekit_promo_settings.sql first'), 'error'); return; }
+  pkCfg = { enabled, per_day }; pkCfgAt = Date.now();
+  try{ localStorage.removeItem(PK_PROMO_LAST_KEY); }catch(e){}          // so the new schedule starts fresh
+  showToast(enabled ? 'Saved: popup ' + per_day + ' time' + (per_day > 1 ? 's' : '') + ' a day' : 'Saved: popup turned off');
+}
+function pkSetPreview(){ pkPromoOpen('preview'); }
+
+// ---------------- admin: PageKit Clicks ----------------
 let pkClicks = [];
 const PK_SRC = { popup_guest: 'Popup (front page)', popup_app: 'Popup (after login)', dashboard_btn: 'Dashboard button', mobile_menu: 'Mobile menu' };
 
 async function pkAdminLoad(){
+  pkSetLoad();
   const msg = document.getElementById('tvMsg'); if (msg) msg.innerHTML = '';
   const { data, error } = await sb.from('pagekit_clicks').select('*').order('created_at', { ascending: false }).limit(500);
   if (error) {
