@@ -2175,7 +2175,6 @@ html[data-theme="dark"] .ct-prev .b.out{background:var(--ct-mine-d)}
       <div class="adm-controls">
         <div class="adm-tabbar">
           <h3>Admin Controls</h3>
-          <button type="button" class="btn btn-ghost" id="migrateBtn" onclick="lvMigrateImages()">Migrate images</button>
           <button class="adm-tab on" data-tab="overview" onclick="lvAdminTab('overview')"><i class="ti ti-layout-dashboard"></i> Overview</button>
           <button class="adm-tab" data-tab="users" onclick="lvAdminTab('users')"><i class="ti ti-users"></i> Users &amp; Access</button>
           <button class="adm-tab" data-tab="reports" id="admReportsTab" onclick="lvAdminTab('reports')"><i class="ti ti-flag"></i> Reports <span class="tab-badge" id="admReportsBadge"></span></button>
@@ -3314,7 +3313,7 @@ function lvKeepHeavy(rows, previous) {
   const old = new Map(previous.map(s => [s.id, s]));
   return rows.map(s => {
     const o = old.get(s.id);
-    return o && o.updated_at === s.updated_at && o.code !== undefined ? { ...s, code: o.code, css: o.css, image_data: o.image_data } : s;
+    return o && o.updated_at === s.updated_at && o.code !== undefined ? { ...s, code: o.code, css: o.css } : s;
   });
 }
 
@@ -3480,37 +3479,6 @@ function lvShrinkImg(img){
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL('image/jpeg', 0.82);
-}
-
-// Moves old base64 preview images to Storage, one row at a time (main admin only)
-let lvMigrating = false;
-async function lvMigrateImages(){
-  if (!isSuper) { showToast('Only the main admin can migrate images', 'error'); return; }
-  if (lvMigrating) return;
-  const { data: rows, error } = await sb.from('sections').select('id').like('image_data', 'data:%');
-  if (error) { showToast('Could not list images: ' + error.message, 'error'); return; }
-  if (!rows.length) { showToast('No old images left'); return; }
-  if (!confirm('Move ' + rows.length + ' images to Storage? Keep this tab open until it finishes.')) return;
-  lvMigrating = true;
-  const btn = document.getElementById('migrateBtn');
-  let done = 0; const failed = [];
-  for (const [i, row] of rows.entries()) {
-    btn.textContent = 'Migrating ' + (i + 1) + ' / ' + rows.length;
-    try {
-      const got = await sb.from('sections').select('image_data').eq('id', row.id).single();
-      if (got.error) throw got.error;
-      const img = new Image();
-      img.src = got.data.image_data;
-      await img.decode();
-      const url = await lvStoreImage(lvShrinkImg(img));
-      const upd = await sb.from('sections').update({ image_data: url }).eq('id', row.id).select('id');
-      if (upd.error || !upd.data.length) throw upd.error || new Error('row not updated');
-      done++;
-    } catch (e) { failed.push(row.id); console.log('Image migration failed', row.id, e); }
-  }
-  lvMigrating = false;
-  btn.textContent = 'Migrate images';
-  showToast(done + ' moved, ' + failed.length + ' failed. Reload the page.', failed.length ? 'warn' : 'success');
 }
 
 function readImageFile(file){
@@ -3819,7 +3787,7 @@ async function loadAdminData(){
 // ============================================================
 let publicFolderMap = {};
 // Two-phase load: card metadata first, heavy fields (code, css, image) in the background
-const PUB_LIGHT = 'id,user_id,folder_id,name,type,description,tags,status,is_public,copy_count,notes,is_fav,created_at,updated_at';
+const PUB_LIGHT = 'id,user_id,folder_id,name,type,description,tags,status,is_public,copy_count,notes,is_fav,created_at,updated_at,image_data';
 const PUB_BATCH = 30;
 let publicRun = 0;
 
@@ -3841,7 +3809,7 @@ async function loadPublicSections() {
   publicSections = (secs || []).filter(s => !chatHideFrom(s.user_id)).map(s => {
     const o = old.get(s.id);
     // Reuse already downloaded heavy fields when the row has not changed
-    const heavy = o && o.updated_at === s.updated_at && o.code !== undefined ? { code: o.code, css: o.css, image_data: o.image_data } : {};
+    const heavy = o && o.updated_at === s.updated_at && o.code !== undefined ? { code: o.code, css: o.css } : {};
     return { ...s, ...heavy, _ownerName: nameMap[s.user_id] || 'user' };
   });
   (folders || []).forEach(f => publicFolderMap[f.id] = f.name);
@@ -3865,7 +3833,7 @@ async function lvLoadPublicExtras(run) {
 }
 
 async function lvFetchHeavy(ids) {
-  const { data, error } = await sb.from('sections').select('id,code,css,image_data').in('id', ids);
+  const { data, error } = await sb.from('sections').select('id,code,css').in('id', ids);
   if (error) return false;
   const rows = new Map((data || []).map(r => [r.id, r]));
   [sections, publicSections, adminSectionsCache].forEach(list => list.forEach(x => { if (rows.has(x.id)) Object.assign(x, rows.get(x.id)); }));
@@ -6105,7 +6073,7 @@ async function chatSaveCard(id) {
   const type = ['section', 'header', 'snippet', 'template'].includes(c.type) ? c.type : 'section';
   const { data, error } = await sb.from('sections').insert({
     user_id: currentUser.id, folder_id: fo.id, name: c.name || 'Section from chat', type,
-    description: c.description || '', code: c.code || '', image_data: img, is_public: false,
+    description: c.description || '', code: c.code || '', image_data: await lvStoreImage(img).catch(() => img), is_public: false,
     tags: c.tags || '', status: 'draft', notes: 'Received in chat from ' + chatNm(m.sender_id), css: c.css || ''
   }).select().single();
   if (error) { showToast('Error: ' + error.message, 'error'); return; }
@@ -6798,7 +6766,7 @@ async function lvImport(e){
         const { data, error } = await sb.from('folders').insert({ user_id: currentUser.id, name: fname }).select().single();
         if (error) continue; fo = data; folders.push(fo);
       }
-      const { data, error } = await sb.from('sections').insert({ user_id: currentUser.id, folder_id: fo.id, name: s.name, type: s.type || 'section', description: s.description || '', code: s.code || '', image_data: s.image_data || null, is_public: false, tags: s.tags || '', status: s.status || 'draft', notes: s.notes || '', css: s.css || '' }).select().single();
+      const { data, error } = await sb.from('sections').insert({ user_id: currentUser.id, folder_id: fo.id, name: s.name, type: s.type || 'section', description: s.description || '', code: s.code || '', image_data: await lvStoreImage(lvSafeImg(s.image_data) || null).catch(() => lvSafeImg(s.image_data) || null), is_public: false, tags: s.tags || '', status: s.status || 'draft', notes: s.notes || '', css: s.css || '' }).select().single();
       if (!error) { sections.unshift(data); n++; }
     }
     renderFolders(); renderSections(); updateStats();
