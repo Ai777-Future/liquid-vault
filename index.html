@@ -3173,7 +3173,7 @@ function gsRender(){
   if (gsCat !== 'all' && list.length < 12 && !gsEnd && !gsLoading && gsAuto < 8) { gsAuto++; gsLoad(false); }
 }
 function gsCard(s, i){
-  const img = (s.image_data || '').startsWith('data:image/') ? s.image_data : '';
+  const img = lvSafeImg(s.image_data);
   const imgHtml = img ? '<img src="' + img + '" alt="' + esc(s.name) + '" loading="lazy" decoding="async" />'
     : '<div class="gs-noimg"><i class="ti ti-photo-off"></i><span>No preview</span></div>';
   const id = esc(s.id);
@@ -3194,7 +3194,7 @@ function gsView(id, flash){
   setEl('gsmTitle', s.name);
   setEl('gsmSub', gsCatLabel(gsCatOf(s)) + ' \u00b7 ' + (s.type || 'section').toUpperCase() + ' by ' + (s.owner_name || 'user'));
   setEl('gsmDesc', s.description || 'No description');
-  const img = (s.image_data || '').startsWith('data:image/') ? s.image_data : '';
+  const img = lvSafeImg(s.image_data);
   document.getElementById('gsmImgWrap').style.display = img ? 'block' : 'none';
   document.getElementById('gsmImg').src = img;
   document.getElementById('gsmTags').innerHTML = (s.tags || '').split(',').map(x => x.trim()).filter(Boolean)
@@ -3398,6 +3398,9 @@ function renderSections() {
 const ICON_LOCK='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 const ICON_GLOBE='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></svg>';
 
+// Only accept a complete base64 image data URL
+function lvSafeImg(v){ return /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(v || '') ? v : ''; }
+
 function esc(str){
   return String(str??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
@@ -3527,6 +3530,7 @@ async function deleteSection(id) {
 let adminSectionsCache = [];
 
 async function viewSectionById(id, isAdminCard=false) {
+  if (!(await lvNeedCode(id))) { showToast('Could not load the code. Please try again.', 'error'); return; }
   let s;
   if (isAdminCard) {
     s = adminSectionsCache.find(x => x.id === id) || publicSections.find(x => x.id === id);
@@ -3558,10 +3562,13 @@ async function viewSectionById(id, isAdminCard=false) {
 
 function editFromView(){closeModal('viewModal');if(viewingId)lvAdminEdit(viewingId);}
 function copyCss(){navigator.clipboard.writeText(document.getElementById('viewCss').textContent).then(()=>showToast('CSS copied!'));}
-function lvCopyCss(id){const s=lvFind(id);if(s&&s.css)navigator.clipboard.writeText(s.css).then(()=>showToast('CSS copied!'));}
+async function lvCopyCss(id){
+  if (!(await lvNeedCode(id))) { showToast('Could not load the code. Please try again.', 'error'); return; }
+ const s=lvFind(id);if(s&&s.css)navigator.clipboard.writeText(s.css).then(()=>showToast('CSS copied!'));}
 function copyCode(){navigator.clipboard.writeText(document.getElementById('viewCode').textContent).then(()=>{showToast('Code copied!');if(viewingSection)lvCount(viewingSection);});}
 
 async function copyCodeById(id, isAdminCard=false){
+  if (!(await lvNeedCode(id))) { showToast('Could not load the code. Please try again.', 'error'); return; }
   const list = isAdminCard ? [...adminSectionsCache, ...publicSections] : sections;
   const s=list.find(x=>x.id===id);
   if(s)navigator.clipboard.writeText(s.code||'').then(()=>{showToast('Code copied!');lvCount(s);});
@@ -3705,27 +3712,63 @@ async function loadAdminData(){
 //  PUBLIC LIBRARY (read + copy only)
 // ============================================================
 let publicFolderMap = {};
+// Two-phase load: card metadata first, heavy fields (code, css, image) in the background
+const PUB_LIGHT = 'id,user_id,folder_id,name,type,description,tags,status,is_public,copy_count,notes,is_fav,created_at,updated_at';
+const PUB_BATCH = 30;
+let publicRun = 0;
+
 async function loadPublicSections() {
-  const [{ data: secs, error }, { data: profs }] = await Promise.all([
-    sb.from('sections').select('*').eq('is_public', true).is('deleted_at', null).order('updated_at', { ascending: false }).limit(300),
-    sb.from('profiles').select('id, display_name')
-  ]);
+  const run = ++publicRun;
+  const query = cols => sb.from('sections').select(cols).eq('is_public', true).is('deleted_at', null).order('updated_at', { ascending: false }).limit(300);
+  let [{ data: secs, error }, { data: profs }] = await Promise.all([
+    query(PUB_LIGHT),
+    sb.from('profiles').select('id, display_name'),
+    lvLoadHidden()
+  ]).then(r => [r[0], r[1]]);
+  if (error) ({ data: secs, error } = await query('*'));   // fallback if a listed column does not exist
+  if (run !== publicRun) return;
   if (error) { showToast('Library error: ' + error.message, 'error'); publicSections = []; return; }
-  await lvLoadHidden();
+
   const nameMap = {};
   (profs || []).forEach(p => nameMap[p.id] = p.display_name);
-  publicSections = (secs || []).filter(s => !chatHideFrom(s.user_id)).map(s => ({ ...s, _ownerName: nameMap[s.user_id] || 'user' }));
-  // folder names (used by the library filter + folder count); falls back gracefully if RLS hides them
-  publicFolderMap = {};
-  try {
-    const ids = [...new Set(publicSections.map(s => s.folder_id).filter(Boolean))];
-    if (ids.length) {
-      const { data: fs } = await sb.from('folders').select('id, name, user_id').in('id', ids);
-      (fs || []).forEach(f => publicFolderMap[f.id] = f.name);
-    }
-  } catch (e) {}
-  (folders || []).forEach(f => { if (!publicFolderMap[f.id]) publicFolderMap[f.id] = f.name; });
+  const old = new Map(publicSections.map(s => [s.id, s]));
+  publicSections = (secs || []).filter(s => !chatHideFrom(s.user_id)).map(s => {
+    const o = old.get(s.id);
+    // Reuse already downloaded heavy fields when the row has not changed
+    const heavy = o && o.updated_at === s.updated_at && o.code !== undefined ? { code: o.code, css: o.css, image_data: o.image_data } : {};
+    return { ...s, ...heavy, _ownerName: nameMap[s.user_id] || 'user' };
+  });
+  (folders || []).forEach(f => publicFolderMap[f.id] = f.name);
   libPage = 1;
+  lvLoadPublicExtras(run);   // not awaited, so the library opens immediately
+}
+
+async function lvLoadPublicExtras(run) {
+  const redraw = () => { if (run === publicRun && publicViewOn && !adminViewOn) renderSections(); };
+  const fids = [...new Set(publicSections.map(s => s.folder_id).filter(Boolean))];
+  if (fids.length) {
+    const { data } = await sb.from('folders').select('id, name').in('id', fids);
+    (data || []).forEach(f => publicFolderMap[f.id] = f.name);
+    redraw();
+  }
+  const missing = publicSections.filter(s => s.code === undefined).map(s => s.id);
+  for (let i = 0; i < missing.length && run === publicRun; i += PUB_BATCH) {
+    await lvFetchHeavy(missing.slice(i, i + PUB_BATCH));
+    redraw();
+  }
+}
+
+async function lvFetchHeavy(ids) {
+  const { data } = await sb.from('sections').select('id,code,css,image_data').in('id', ids);
+  const map = new Map(publicSections.map(s => [s.id, s]));
+  (data || []).forEach(r => { const x = map.get(r.id); if (x) Object.assign(x, r); });
+}
+
+// Makes sure a public section has its code before it is viewed, copied or sent
+async function lvNeedCode(id) {
+  const s = publicSections.find(x => x.id === id);
+  if (s && s.code === undefined) await lvFetchHeavy([id]);
+  return !s || s.code !== undefined;
 }
 
 
@@ -3773,8 +3816,10 @@ async function togglePublicLibrary() {
   const hi = document.getElementById('headerIcon'); if (hi) hi.className = 'ti ti-stack-2';
   setEl('headerTitle', 'Public Library');
   setEl('headerPath', 'Browse sections and folders shared by all users in the Liquid.Vault community.');
+  if (publicSections.length) renderSections();   // show cached data instantly
+  else document.getElementById('sectionsGrid').innerHTML = '<div class="bin-empty" style="grid-column:1/-1">Loading library...</div>';
   await loadPublicSections();
-  renderSections();
+  if (publicViewOn) renderSections();
 }
 
 // ============================================================
@@ -6595,14 +6640,18 @@ function lvVerLoad(i){
 
 function lvFind(id){ return [...sections, ...publicSections, ...adminSectionsCache].find(x => x.id === id); }
 function lvFile(s){ return (s.name || 'section').replace(/[^\w.\-]/g, '-').replace(/\.liquid$/i, '') + '.liquid'; }
-function lvDownload(id){
+async function lvDownload(id){
+  if (!(await lvNeedCode(id))) { showToast('Could not load the code. Please try again.', 'error'); return; }
+ 
   const s = lvFind(id); if (!s) return;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([s.code || ''], { type: 'text/plain' }));
   a.download = lvFile(s); a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-function lvSendChat(id){
+async function lvSendChat(id){
+  if (!(await lvNeedCode(id))) { showToast('Could not load the code. Please try again.', 'error'); return; }
+ 
   const s = lvFind(id); if (!s) return;
   if (new Blob([s.code || '']).size > CHAT_MAX) { showToast('This section is too large to send in chat (max 300 KB)', 'error'); return; }
   window._pendAtt = null;
@@ -8704,7 +8753,7 @@ function sectionCard(s, isAdminCard, ownerName='') {
   const tagClass = {section:'tag-section',header:'tag-header',snippet:'tag-snippet',template:'tag-template'}[s.type]||'tag-section';
   const dt = new Date(s.updated_at||s.created_at).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'});
   const lines = (s.code||'').split('\n').length;
-  const safeImg = (s.image_data||'').startsWith('data:image/') ? s.image_data : '';
+  const safeImg = lvSafeImg(s.image_data);
   const imgHtml = safeImg
     ? `<img class="card-image" src="${safeImg}" alt="${esc(s.name)}" loading="lazy" />`
     : `<div class="card-image-placeholder"><i class="ti ti-photo-off"></i><span>No preview</span></div>`;
@@ -8885,7 +8934,7 @@ function renderPublicFolders(grid) {
         (s.tags || '').toLowerCase().includes(q) || (publicFolderMap[s.folder_id] || '').toLowerCase().includes(q));
     }
     const last = secs.reduce((m, s) => Math.max(m, new Date(s.updated_at || s.created_at).getTime()), 0);
-    const withImg = secs.filter(s => (s.image_data || '').startsWith('data:image/'))
+    const withImg = secs.filter(s => lvSafeImg(s.image_data))
       .sort((a, b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at));
     return {
       id: o.id, name: o.name, count: secs.length, last,
