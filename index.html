@@ -2175,6 +2175,7 @@ html[data-theme="dark"] .ct-prev .b.out{background:var(--ct-mine-d)}
       <div class="adm-controls">
         <div class="adm-tabbar">
           <h3>Admin Controls</h3>
+          <button type="button" class="btn btn-ghost" id="migrateBtn" onclick="lvMigrateImages()">Migrate images</button>
           <button class="adm-tab on" data-tab="overview" onclick="lvAdminTab('overview')"><i class="ti ti-layout-dashboard"></i> Overview</button>
           <button class="adm-tab" data-tab="users" onclick="lvAdminTab('users')"><i class="ti ti-users"></i> Users &amp; Access</button>
           <button class="adm-tab" data-tab="reports" id="admReportsTab" onclick="lvAdminTab('reports')"><i class="ti ti-flag"></i> Reports <span class="tab-badge" id="admReportsBadge"></span></button>
@@ -3468,17 +3469,57 @@ function handleImageChange(e){const f=e.target.files[0];if(f)readImageFile(f);}
 function handleDragOver(e){e.preventDefault();document.getElementById('imgUploadZone').classList.add('drag');}
 function handleDragLeave(){document.getElementById('imgUploadZone').classList.remove('drag');}
 function handleDrop(e){e.preventDefault();document.getElementById('imgUploadZone').classList.remove('drag');const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/'))readImageFile(f);}
+// Limits the longer side to 800px and returns a JPEG data URL
+function lvShrinkImg(img){
+  const scale = Math.min(1, 800 / Math.max(img.width, img.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';   // JPEG has no transparency
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.82);
+}
+
+// Moves old base64 preview images to Storage, one row at a time (main admin only)
+let lvMigrating = false;
+async function lvMigrateImages(){
+  if (!isSuper) { showToast('Only the main admin can migrate images', 'error'); return; }
+  if (lvMigrating) return;
+  const { data: rows, error } = await sb.from('sections').select('id').like('image_data', 'data:%');
+  if (error) { showToast('Could not list images: ' + error.message, 'error'); return; }
+  if (!rows.length) { showToast('No old images left'); return; }
+  if (!confirm('Move ' + rows.length + ' images to Storage? Keep this tab open until it finishes.')) return;
+  lvMigrating = true;
+  const btn = document.getElementById('migrateBtn');
+  let done = 0; const failed = [];
+  for (const [i, row] of rows.entries()) {
+    btn.textContent = 'Migrating ' + (i + 1) + ' / ' + rows.length;
+    try {
+      const got = await sb.from('sections').select('image_data').eq('id', row.id).single();
+      if (got.error) throw got.error;
+      const img = new Image();
+      img.src = got.data.image_data;
+      await img.decode();
+      const url = await lvStoreImage(lvShrinkImg(img));
+      const upd = await sb.from('sections').update({ image_data: url }).eq('id', row.id).select('id');
+      if (upd.error || !upd.data.length) throw upd.error || new Error('row not updated');
+      done++;
+    } catch (e) { failed.push(row.id); console.log('Image migration failed', row.id, e); }
+  }
+  lvMigrating = false;
+  btn.textContent = 'Migrate images';
+  showToast(done + ' moved, ' + failed.length + ' failed. Reload the page.', failed.length ? 'warn' : 'success');
+}
+
 function readImageFile(file){
   const reader=new FileReader();
   reader.onload=function(ev){
     const img=new Image();
     img.onload=function(){
       const canvas=document.createElement('canvas');
-      const MAX=800;let w=img.width,h=img.height;
-      if(w>MAX){h=Math.round(h*MAX/w);w=MAX;}
-      canvas.width=w;canvas.height=h;
-      canvas.getContext('2d').drawImage(img,0,0,w,h);
-      currentImageData=canvas.toDataURL('image/jpeg',0.82);
+      currentImageData=lvShrinkImg(img);
       showImagePreview(currentImageData);
     };img.src=ev.target.result;
   };reader.readAsDataURL(file);
