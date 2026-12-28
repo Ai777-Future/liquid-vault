@@ -3437,8 +3437,24 @@ function renderSections() {
 const ICON_LOCK='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 const ICON_GLOBE='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></svg>';
 
-// Only accept a complete base64 image data URL
-function lvSafeImg(v){ return /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(v || '') ? v : ''; }
+// Accept only a complete base64 image data URL or a file from our own storage bucket
+const IMG_BUCKET = 'section-images';
+function lvSafeImg(v){
+  const val = v || '';
+  if (/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(val)) return val;
+  const base = SUPABASE_URL + '/storage/v1/object/public/' + IMG_BUCKET + '/';
+  return val.startsWith(base) && /^[A-Za-z0-9\-\/]+\.jpg$/.test(val.slice(base.length)) ? val : '';
+}
+
+// Uploads a new preview image and returns its public URL; existing URLs are returned unchanged
+async function lvStoreImage(v){
+  if (!v || !v.startsWith('data:')) return v || null;
+  const blob = await (await fetch(v)).blob();
+  const path = currentUser.id + '/' + crypto.randomUUID() + '.jpg';
+  const { error } = await sb.storage.from(IMG_BUCKET).upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+  if (error) throw error;
+  return sb.storage.from(IMG_BUCKET).getPublicUrl(path).data.publicUrl;
+}
 
 function esc(str){
   return String(str??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3532,6 +3548,9 @@ async function saveSection(){
   if(!folder_id){showToast('Select or create a folder first!','error');return;}
 
   const payload={user_id:lvAdminTarget?lvAdminTarget.user_id:currentUser.id,folder_id,name,type,description,code,image_data:currentImageData||null,is_public:document.getElementById('secVisibility').value==='public',tags:v('secTags').trim(),status:v('secStatus'),notes:v('secNotes'),css:document.getElementById('secCss').value,updated_at:new Date().toISOString()};
+
+  try { payload.image_data = await lvStoreImage(payload.image_data); }
+  catch (e) { showToast('Image upload failed: ' + e.message, 'error'); return; }
 
   if(editingId){await lvSnapshot(editingId,code);
     const{error}=await sb.from('sections').update(payload).eq('id',editingId);
@@ -5902,7 +5921,10 @@ function chatClearImage() {
 async function chatBuildCard(convId, pc) {
   const card = { name: pc.name, type: pc.type, description: String(pc.description || '').slice(0, 300), code: pc.code, css: pc.css || '', tags: pc.tags || '' };
   if (pc.imageData) {
-    try { card.thumb = await chatUpload(convId, await chatShrink(pc.imageData, 480, 0.8), 'jpg'); } catch (e) {}
+    try {
+      const src = pc.imageData.startsWith('data:') ? pc.imageData : await chatBlobToDataUrl(await (await fetch(pc.imageData)).blob());
+      card.thumb = await chatUpload(convId, await chatShrink(src, 480, 0.8), 'jpg');
+    } catch (e) {}
   }
   return card;
 }
@@ -6709,7 +6731,7 @@ async function lvSendChat(id){
   window._pendCard = {
     name: s.name || 'Section', type: s.type || 'section', description: s.description || '',
     code: s.code || '', css: s.css || '', tags: s.tags || '',
-    imageData: (s.image_data || '').startsWith('data:image/') ? s.image_data : null
+    imageData: lvSafeImg(s.image_data) || null
   };
   openChat();
   showToast('Pick a chat. The section card is attached, then press SEND.', 'warn');
