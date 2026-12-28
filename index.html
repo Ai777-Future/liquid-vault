@@ -3286,14 +3286,49 @@ async function doLogout() {
 // ============================================================
 //  DATA LOADING
 // ============================================================
+let lvLoadFailed = { folders: false, sections: false };
+let mineRun = 0;
+
 async function loadFolders() {
-  const { data } = await sb.from('folders').select('*').eq('user_id', currentUser.id).is('deleted_at', null).order('created_at');
+  const { data, error } = await sb.from('folders').select('*').eq('user_id', currentUser.id).is('deleted_at', null).order('created_at');
+  lvLoadFailed.folders = !!error;
+  if (error) { showToast('Could not load folders: ' + error.message, 'error'); return; }   // keep the old list
   folders = data || [];
 }
 
 async function loadSections() {
-  const { data } = await sb.from('sections').select('*').eq('user_id', currentUser.id).is('deleted_at', null).order('updated_at', { ascending: false });
-  sections = data || [];
+  const run = ++mineRun;
+  const query = cols => sb.from('sections').select(cols).eq('user_id', currentUser.id).is('deleted_at', null).order('updated_at', { ascending: false });
+  let { data, error } = await query(PUB_LIGHT);
+  if (error) ({ data, error } = await query('*'));
+  if (run !== mineRun) return;
+  lvLoadFailed.sections = !!error;
+  if (error) { showToast('Could not load sections: ' + error.message, 'error'); return; }   // keep the old list
+  sections = lvKeepHeavy(data || [], sections);
+  lvLoadMineExtras(run);   // not awaited
+}
+
+// Reuses code, css and image for rows that have not changed
+function lvKeepHeavy(rows, previous) {
+  const old = new Map(previous.map(s => [s.id, s]));
+  return rows.map(s => {
+    const o = old.get(s.id);
+    return o && o.updated_at === s.updated_at && o.code !== undefined ? { ...s, code: o.code, css: o.css, image_data: o.image_data } : s;
+  });
+}
+
+async function lvLoadMineExtras(run) {
+  const missing = sections.filter(s => s.code === undefined).map(s => s.id);
+  for (let i = 0; i < missing.length && run === mineRun; i += PUB_BATCH) {
+    if (!(await lvFetchHeavy(missing.slice(i, i + PUB_BATCH)))) return;
+    if (run === mineRun && !publicViewOn && !adminViewOn) { renderSections(); updateStats(); }
+  }
+}
+
+async function lvRetryLoad() {
+  await loadFolders();
+  await loadSections();
+  renderFolders(); renderSections(); updateStats();
 }
 
 // ============================================================
@@ -3355,6 +3390,10 @@ async function deleteFolder(id, e) {
 //  SECTIONS RENDER
 // ============================================================
 function renderSections() {
+  if (!publicViewOn && !sections.length && (lvLoadFailed.sections || lvLoadFailed.folders)) {
+    document.getElementById('sectionsGrid').innerHTML = '<div class="empty-state" style="grid-column:1/-1">Could not load your data.<br><button class="btn btn-ghost" onclick="lvRetryLoad()">Retry</button></div>';
+    return;
+  }
   if (adminViewOn) return;
   const grid = document.getElementById('sectionsGrid');
   const search = v('searchInput').toLowerCase();
@@ -3466,7 +3505,8 @@ function openAddModal(){
   show('addModal');
 }
 
-function editSection(id){
+async function editSection(id){
+  if (!(await lvNeedCode(id))) { showToast('Could not load the code. Please try again.', 'error'); return; }
   const s=sections.find(x=>x.id===id);
   if(!s)return;
   editingId=id;
@@ -3646,11 +3686,14 @@ async function loadAdminData(){
   // Load all profiles
   const{data:profiles}=await sb.rpc('get_all_profiles').order('created_at');
   // Load all sections (admin RLS allows this)
-  const{data:allSections}=await sb.from('sections').select('*').is('deleted_at',null).order('updated_at',{ascending:false});
+  const adminQuery=cols=>sb.from('sections').select(cols).is('deleted_at',null).order('updated_at',{ascending:false});
+  let{data:allSections,error:secErr}=await adminQuery(PUB_LIGHT);
+  if(secErr)({data:allSections,error:secErr}=await adminQuery('*'));
+  if(secErr){showToast('Could not load admin data: '+secErr.message,'error');return;}
   // Load all folders
   const{data:allFolders}=await sb.from('folders').select('*').is('deleted_at',null);
 
-  adminSectionsCache = allSections||[];
+  adminSectionsCache = lvKeepHeavy(allSections||[], adminSectionsCache);
   window.lvAdminProfiles = profiles||[];
   window.lvAdminFolders = allFolders||[];
 
@@ -3678,7 +3721,10 @@ async function loadAdminData(){
   if(!latest.length){
     grid.innerHTML='<div style="color:var(--text3);font-size:14px;letter-spacing:.04em;padding:20px 0">No sections yet</div>';
   } else {
-    grid.innerHTML=latest.map(s=>sectionCard(s,true,s._ownerName)).join('');
+    const draw=()=>{grid.innerHTML=adminSectionsCache.slice(0,30).map(s=>sectionCard(s,true,s._ownerName)).join('');};
+    draw();
+    const need=adminSectionsCache.slice(0,30).filter(s=>s.code===undefined).map(s=>s.id);
+    if(need.length)lvFetchHeavy(need).then(ok=>{if(ok)draw();});   // not awaited
   }
 
   // Load all prompts
@@ -3759,16 +3805,18 @@ async function lvLoadPublicExtras(run) {
 }
 
 async function lvFetchHeavy(ids) {
-  const { data } = await sb.from('sections').select('id,code,css,image_data').in('id', ids);
-  const map = new Map(publicSections.map(s => [s.id, s]));
-  (data || []).forEach(r => { const x = map.get(r.id); if (x) Object.assign(x, r); });
+  const { data, error } = await sb.from('sections').select('id,code,css,image_data').in('id', ids);
+  if (error) return false;
+  const rows = new Map((data || []).map(r => [r.id, r]));
+  [sections, publicSections, adminSectionsCache].forEach(list => list.forEach(x => { if (rows.has(x.id)) Object.assign(x, rows.get(x.id)); }));
+  return true;
 }
 
-// Makes sure a public section has its code before it is viewed, copied or sent
+// Makes sure a section has its code before it is viewed, edited, copied or sent
 async function lvNeedCode(id) {
-  const s = publicSections.find(x => x.id === id);
-  if (s && s.code === undefined) await lvFetchHeavy([id]);
-  return !s || s.code !== undefined;
+  const copies = () => [...sections, ...publicSections, ...adminSectionsCache].filter(x => x.id === id);
+  if (copies().some(x => x.code === undefined)) await lvFetchHeavy([id]);
+  return copies().every(x => x.code !== undefined);
 }
 
 
@@ -3985,7 +4033,10 @@ async function emptyBin() {
 //  STATS + UTILS
 // ============================================================
 
-function exportData(){
+async function exportData(){
+  const missing = sections.filter(s => s.code === undefined).map(s => s.id);
+  for (let i = 0; i < missing.length; i += PUB_BATCH) await lvFetchHeavy(missing.slice(i, i + PUB_BATCH));
+  if (lvLoadFailed.sections || lvLoadFailed.folders || sections.some(s => s.code === undefined)) { showToast('Export stopped: not all data is loaded. Please try again.', 'error'); return; }
   const blob=new Blob([JSON.stringify({folders,sections},null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
   a.download='liquid-vault-backup.json';a.click();
@@ -6702,7 +6753,8 @@ document.addEventListener('paste', e => {
 // ============================================================
 //  ADMIN: edit any user's section + bulk status
 // ============================================================
-function lvAdminEdit(id){
+async function lvAdminEdit(id){
+  if (!(await lvNeedCode(id))) { showToast('Could not load the code. Please try again.', 'error'); return; }
   if (sections.find(x => x.id === id)) return editSection(id);
   if (!can('edit_all_sections')) return;
   const s = lvFind(id); if (!s) return;
@@ -8752,7 +8804,7 @@ function lvAllSections() {
 function sectionCard(s, isAdminCard, ownerName='') {
   const tagClass = {section:'tag-section',header:'tag-header',snippet:'tag-snippet',template:'tag-template'}[s.type]||'tag-section';
   const dt = new Date(s.updated_at||s.created_at).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'});
-  const lines = (s.code||'').split('\n').length;
+  const lines = s.code === undefined ? '...' : s.code.split('\n').length;
   const safeImg = lvSafeImg(s.image_data);
   const imgHtml = safeImg
     ? `<img class="card-image" src="${safeImg}" alt="${esc(s.name)}" loading="lazy" />`
