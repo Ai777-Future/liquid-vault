@@ -2994,7 +2994,7 @@ async function bootApp(user) {
   isSuper = (user.email === ADMIN_EMAIL);
   await loadMyPerms();
   isAdmin = hasAnyPerm();
-  const { data: prof } = await sb.from('profiles').select('*').eq('id', user.id).single();
+  const { data: prof } = await sb.rpc('get_my_profile').single();
   currentProfile = prof;
   if (prof && prof.is_blocked && !isSuper) { lvShowBlocked(prof.blocked_reason); return; }
 
@@ -3644,7 +3644,7 @@ async function toggleVisibility(id){
 
 async function loadAdminData(){
   // Load all profiles
-  const{data:profiles}=await sb.from('profiles').select('*').order('created_at');
+  const{data:profiles}=await sb.rpc('get_all_profiles').order('created_at');
   // Load all sections (admin RLS allows this)
   const{data:allSections}=await sb.from('sections').select('*').is('deleted_at',null).order('updated_at',{ascending:false});
   // Load all folders
@@ -6843,7 +6843,7 @@ async function openPerms() {
 
 async function permLoad() {
   const [{ data: p }, { data: r }] = await Promise.all([
-    sb.from('profiles').select('id,display_name,email').order('display_name'),
+    sb.rpc('get_all_profiles').select('id,display_name,email').order('display_name'),
     sb.from('user_permissions').select('*')
   ]);
   permProfiles = p || [];
@@ -7625,7 +7625,7 @@ function lvShowBlocked(reason){
 }
 async function lvCheckBlocked(){
   if (!currentUser || isSuper) return false;
-  const { data } = await sb.from('profiles').select('is_blocked,blocked_reason').eq('id', currentUser.id).maybeSingle();
+  const { data } = await sb.rpc('get_my_profile').maybeSingle();
   if (data && data.is_blocked) { lvShowBlocked(data.blocked_reason); return true; }
   return false;
 }
