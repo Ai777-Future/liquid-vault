@@ -1,0 +1,31 @@
+/* Screen size fixes. Loaded last so that it wins over main.css. */
+
+/* Nothing should push the page sideways */
+.main, .topbar, .topbar-right { min-width: 0; }
+.main img, .main pre, .main textarea, .main select { max-width: 100%; }
+
+/* Laptops: icon-only top bar so that no button is cut off */
+@media (max-width: 1600px) {
+  .topbar { gap: 10px; }
+  .topbar-right { gap: 6px; }
+  .topbar-right .tb-btn span.lbl { display: none; }
+  .topbar-right .tb-btn { padding: 0 11px; }
+  .top-search { flex: 1 1 140px; min-width: 0; }
+}
+@media (max-width: 1180px) {
+  .ver-pill, .user-chip > span:not(:first-child) { display: none; }
+}
+@media (min-width: 861px) and (max-width: 1060px) {
+  .topbar .logo { transform-origin: left; zoom: .8; }
+}
+
+/* Phones: app-like sizing */
+@media (max-width: 860px) {
+  .topbar .tb-btn, .topbar .tb-icon { min-width: 40px; min-height: 40px; justify-content: center; }
+  .sections-grid { grid-template-columns: minmax(0, 1fr); }
+  #lvPreview { padding: 12px 12px calc(16px + env(safe-area-inset-bottom, 0px)) !important; }
+  #lvPreview .btn { min-height: 44px; flex: 1 1 auto; }
+  #lvPreview h2 + .btn { flex: 0 0 auto; }
+  #lvPreview textarea, #lvPreview input { font-size: 16px; }
+  #pvFrame { height: 72dvh !important; }
+}
