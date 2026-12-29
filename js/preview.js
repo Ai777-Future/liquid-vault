@@ -146,7 +146,7 @@ async function lvTourStart(){
 }
 
 async function lvTourEnabled(){
-  const { data } = await sb.from('app_settings').select('tour_enabled').eq('id', 1).maybeSingle();
+  const { data } = await sb.from('lv_tour_settings').select('tour_enabled').eq('id', 1).maybeSingle();
   return !data || data.tour_enabled !== false;
 }
 
@@ -154,7 +154,7 @@ async function lvTourEnabled(){
 async function lvToggleTour(){
   const next = !(await lvTourEnabled());
   if (!confirm('Turn the tutorial ' + (next ? 'ON' : 'OFF') + ' for all users?')) return;
-  const { data, error } = await sb.from('app_settings').update({ tour_enabled: next }).eq('id', 1).select('id');
+  const { data, error } = await sb.from('lv_tour_settings').update({ tour_enabled: next }).eq('id', 1).select('id');
   if (error || !data?.length) { showToast('Could not change the tutorial setting', 'error'); return; }
   showToast('Tutorial is now ' + (next ? 'ON' : 'OFF'));
 }
