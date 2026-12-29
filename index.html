@@ -292,6 +292,7 @@ try{document.documentElement.setAttribute('data-theme',localStorage.getItem('lv-
       <button class="tb-btn sup-btn" id="supportBtn" style="display:none" onclick="openSupport()"><i class="ti ti-headset"></i><span class="lbl">Support</span><span class="bin-count" id="supportBadge">0</span></button>
       <button class="tb-btn sup-btn" id="permBtn" style="display:none" onclick="openPerms()"><i class="ti ti-shield-lock"></i><span class="lbl">Permissions</span></button>
       <button class="tb-btn pk-tv-btn" id="tvBtn" onclick="pkOpenToolVerse('dashboard_btn')" title="Open PageKit - our new tool" aria-label="Open PageKit"><i class="ti ti-apps"></i><span class="lbl">PageKit</span><span class="pk-new">NEW</span></button>
+      <button type="button" class="tb-btn" id="previewTabBtn" onclick="lvOpenPreview()" title="Section preview"><i class="ti ti-player-play"></i><span class="lbl">Preview</span></button>
       <button class="tb-btn tb-chat tb-chat-primary" onclick="openChat()" title="Chat room" aria-label="Chat room"><i class="ti ti-messages"></i><span class="lbl">Team Chat</span><span class="fb-badge" id="chatBadge"></span></button>
       <span class="topbar-sep"></span>
       <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Switch light / dark mode" aria-label="Toggle theme"><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
@@ -439,6 +440,7 @@ try{document.documentElement.setAttribute('data-theme',localStorage.getItem('lv-
       <div class="adm-controls">
         <div class="adm-tabbar">
           <h3>Admin Controls</h3>
+          <button type="button" class="btn btn-ghost" onclick="lvToggleTour()">Tutorial on/off</button>
           <button class="adm-tab on" data-tab="overview" onclick="lvAdminTab('overview')"><i class="ti ti-layout-dashboard"></i> Overview</button>
           <button class="adm-tab" data-tab="users" onclick="lvAdminTab('users')"><i class="ti ti-users"></i> Users &amp; Access</button>
           <button class="adm-tab" data-tab="reports" id="admReportsTab" onclick="lvAdminTab('reports')"><i class="ti ti-flag"></i> Reports <span class="tab-badge" id="admReportsBadge"></span></button>
@@ -939,7 +941,6 @@ try{document.documentElement.setAttribute('data-theme',localStorage.getItem('lv-
     </div>
     <div class="modal-footer">
       <button class="btn-cancel" onclick="closeModal('viewModal')">Close</button>
-      <button type="button" class="btn-save" onclick="lvPreview()"><i class="ti ti-player-play"></i> Preview</button>
       <button class="btn-save" id="editFromViewBtn" onclick="editFromView()"><i class="ti ti-pencil"></i> Edit</button>
     </div>
   </div>
