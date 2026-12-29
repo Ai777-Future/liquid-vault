@@ -35,64 +35,95 @@ function lvPreviewRuntime(code, css, store){
   };
   engine.parseAndRender(code, data).then(html => {
     const doc = document.getElementById('root');
-    doc.appendChild(document.createRange().createContextualFragment('<style>' + css + '</style>' + html));
+    doc.innerHTML = '<style>' + css + '</style>' + html;
+    // Run scripts one by one so that libraries (GSAP, Swiper) load before the code that uses them
+    const scripts = [...doc.querySelectorAll('script')].filter(o => !/json/.test(o.type));
+    const run = i => {
+      if (i === scripts.length) {
+        document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
+        window.dispatchEvent(new Event('load'));
+        document.dispatchEvent(new CustomEvent('shopify:section:load', { bubbles: true, detail: { sectionId: 'preview' } }));
+        return;
+      }
+      const old = scripts[i], el = document.createElement('script');
+      [...old.attributes].forEach(a => el.setAttribute(a.name, a.value));
+      el.textContent = old.textContent;
+      if (el.src) el.onload = el.onerror = () => run(i + 1);
+      old.replaceWith(el);
+      if (!el.src) run(i + 1);
+    };
+    run(0);
   }).catch(e => { document.getElementById('root').textContent = 'Preview not possible: ' + e.message; });
 }
 
-// Accepts one section object or a whole template JSON file
+// Finds this section inside a pasted template JSON. Returns null if it is not there.
 function lvStoreSection(text, code){
   const json = JSON.parse(text.replace(/^\s*\/\*[\s\S]*?\*\//, ''));
-  if (!json.sections) return json;
-  const score = x => Object.keys(x.settings || {}).filter(k => code.includes('settings.' + k)).length;
-  return Object.values(json.sections).sort((a, b) => score(b) - score(a))[0];
+  let schema = {};
+  try { schema = JSON.parse(code.match(/{%-?\s*schema\s*-?%}([\s\S]*?){%-?\s*endschema/)[1]); } catch (e) {}
+  const ids = new Set((schema.settings || []).map(x => x.id).filter(Boolean));
+  const types = new Set((schema.blocks || []).map(x => x.type));
+  const score = x => {
+    const keys = Object.keys(x.settings || {}), blocks = Object.values(x.blocks || {});
+    const k = keys.filter(n => ids.has(n)).length, b = blocks.filter(n => types.has(n.type)).length;
+    return (k + b) * 2 >= keys.length + blocks.length ? k + b : 0;
+  };
+  const best = Object.values(json.sections || { one: json }).sort((a, b) => score(b) - score(a))[0];
+  return best && score(best) ? best : null;
 }
 
-// The Preview tab: upload index.json, add a section, see the estimate
+// The Preview tab: optional index.json once, then paste any section code
 function lvOpenPreview(){
-  document.getElementById('lvPreview')?.remove();
+  const open = document.getElementById('lvPreview');
+  if (open) { open.style.display = 'block'; return; }
   const page = document.createElement('div');
   page.id = 'lvPreview';
   page.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#0b1020;color:#fff;overflow:auto;padding:16px;font-size:14px';
-  page.innerHTML = '<div style="max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:10px">'
+  page.innerHTML = '<div style="max-width:1400px;margin:0 auto;display:flex;flex-direction:column;gap:10px">'
     + '<div style="display:flex;justify-content:space-between;align-items:center"><h2>Section Preview</h2><button class="btn btn-ghost" data-act="close">Close</button></div>'
     + '<div>This is an <b>estimated preview</b>. Theme fonts, global CSS, store images and products are not included.</div>'
-    + '<label id="pvStep1">1. Upload your theme\u2019s index.json (Shopify Admin \u2192 Themes \u2192 Edit code \u2192 templates)<br><input type="file" id="pvFile" accept=".json"></label>'
-    + '<div id="pvStep2">2. Add a section: pick a saved one or paste its code<select class="form-input" id="pvPick"><option value="">Paste code below</option></select><textarea class="form-input" id="pvCode" rows="8" placeholder="Section Liquid code"></textarea></div>'
-    + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" id="pvShow" data-act="show">Show preview</button><button class="btn btn-ghost" data-w="100%">Desktop</button><button class="btn btn-ghost" data-w="390px">Mobile</button></div>'
-    + '<iframe id="pvFrame" sandbox="allow-scripts" style="display:none;width:100%;max-width:100%;height:75vh;border:0;background:#fff;align-self:center"></iframe></div>';
+    + '<details><summary style="cursor:pointer">Want a more accurate preview? Paste your store\u2019s index.json here (optional)</summary>'
+    + '<textarea class="form-input" id="pvJson" rows="6" placeholder="Shopify Admin \u2192 Themes \u2192 Edit code \u2192 templates \u2192 index.json"></textarea>'
+    + '<button class="btn btn-ghost" data-act="clear">Clear JSON</button></details>'
+    + '<textarea class="form-input" id="pvCode" rows="8" placeholder="Paste your section code here"></textarea>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn btn-primary" data-act="show">Show preview / Replay</button>'
+    + '<button class="btn btn-ghost" data-w="100%">Desktop</button><button class="btn btn-ghost" data-w="390px">Mobile</button>'
+    + '<button class="btn btn-ghost" data-act="full">Full screen</button><label><input type="checkbox" id="pvSpace"> Add scroll space (for scroll effects)</label></div>'
+    + '<div id="pvNote"></div>'
+    + '<iframe id="pvFrame" sandbox="allow-scripts" allow="autoplay; fullscreen" allowfullscreen style="display:none;width:100%;max-width:100%;height:85vh;border:0;background:#fff;align-self:center"></iframe></div>';
   document.body.appendChild(page);
   const $ = id => page.querySelector('#' + id);
-  let json = '', css = '';
-  sections.forEach(x => $('pvPick').add(new Option(x.name, x.id)));
-  $('pvFile').onchange = async e => { json = e.target.files[0] ? await e.target.files[0].text() : ''; };
-  $('pvCode').oninput = () => { css = ''; };
-  $('pvPick').onchange = async e => {
-    const id = e.target.value;
-    if (!id) return;
-    if (!(await lvNeedCode(id))) { showToast('Could not load the code', 'error'); return; }
-    const x = sections.find(y => y.id === id);
-    $('pvCode').value = x.code; css = x.css || '';
+  const key = 'lvPreviewJson:' + currentUser.id;
+  try { $('pvJson').value = localStorage.getItem(key) || ''; } catch (e) {}
+  $('pvJson').oninput = () => { try { localStorage.setItem(key, $('pvJson').value); } catch (e) {} };
+  const show = () => {
+    const code = $('pvCode').value, json = $('pvJson').value.trim();
+    if (!code.trim()) { showToast('Please paste your section code first', 'warn'); return; }
+    let store = null, note = '';
+    if (json) {
+      try { store = lvStoreSection(json, code); note = store ? 'Using settings from your index.json.' : 'This section was not found in your JSON, so default values are shown.'; }
+      catch (e) { note = 'The pasted JSON is not valid, so default values are shown.'; }
+    }
+    $('pvNote').textContent = note;
+    const arg = v => JSON.stringify(v || '').replace(/</g, '\\u003c');
+    const gap = $('pvSpace').checked ? '<div style="height:90vh;display:flex;align-items:center;justify-content:center;color:#999">Scroll</div>' : '';
+    $('pvFrame').srcdoc = '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;font-family:sans-serif;background:#fff;color:#111">' + gap + '<div id="root"></div>' + gap
+      + '<script src="' + LV_LIQUID + '"><\/script><script>(' + lvPreviewRuntime + ')(' + arg(code) + ',"",' + arg(store) + ')<\/script>';
+    $('pvFrame').style.display = 'block';
   };
   page.onclick = e => {
     const { w, act } = e.target.dataset;
-    if (act === 'close') page.remove();
+    if (act === 'close') { page.style.display = 'none'; $('pvFrame').srcdoc = ''; }
+    if (act === 'clear') { $('pvJson').value = ''; $('pvJson').oninput(); }
     if (w) $('pvFrame').style.width = w;
-    if (act !== 'show') return;
-    const code = $('pvCode').value;
-    if (!json) { showToast('Please upload your index.json first', 'warn'); return; }
-    if (!code.trim()) { showToast('Please add a section first', 'warn'); return; }
-    let store;
-    try { store = lvStoreSection(json, code); } catch (err) { showToast('This index.json is not valid', 'error'); return; }
-    const arg = v => JSON.stringify(v || '').replace(/</g, '\\u003c');
-    $('pvFrame').srcdoc = '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;font-family:sans-serif;background:#fff;color:#111"><div id="root"></div>'
-      + '<script src="' + LV_LIQUID + '"><\/script><script>(' + lvPreviewRuntime + ')(' + arg(code) + ',' + arg(css) + ',' + arg(store) + ')<\/script>';
-    $('pvFrame').style.display = 'block';
+    if (act === 'full') $('pvFrame').requestFullscreen?.();
+    if (act === 'show') show();
   };
 }
 
 // First-visit tutorial: highlights one button at a time
 const LV_TOUR = [
-  ['#previewTabBtn', 'Preview', 'Check how a section looks. Upload index.json there first, then add the section.'],
+  ['#previewTabBtn', 'Preview', 'Paste any section code to see how it looks. Pasting your index.json there is optional.'],
   ['#addSectionBtn', 'Add Section', 'Click here to save a new section with its code and screenshot.'],
   ['#publicLibBtn', 'Public Library', 'Browse and copy sections shared by others.'],
   ['.tb-chat', 'Team Chat', 'Chat with your team and send them sections.']
