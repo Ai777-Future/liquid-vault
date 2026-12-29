@@ -4,22 +4,48 @@
 .main, .topbar, .topbar-right { min-width: 0; }
 .main img, .main pre, .main textarea, .main select { max-width: 100%; }
 
-/* Desktop and laptop: every button shows its name */
+/* Desktop header: one clean line. Named links in the middle, icons on the right. */
 @media (min-width: 861px) {
-  .topbar .tb-btn span.lbl { display: inline !important; }
-  #soundBtn, .topbar .fb-bell[title="Notifications"], .topbar .logout-btn { width: auto; padding: 0 12px; gap: 6px; }
-  #soundBtn::after { content: "Sound"; }
-  .topbar .fb-bell[title="Notifications"]::after { content: "Alerts"; }
-  .topbar .logout-btn::after { content: "Log out"; }
-  #soundBtn::after, .topbar .fb-bell[title="Notifications"]::after, .topbar .logout-btn::after { font-size: 13px; font-weight: 600; }
+  .topbar { gap: 14px; padding: 0 18px; }
+  .topbar .top-search { flex: 1 1 120px; min-width: 0; max-width: 440px; }
+  .topbar .topbar-right { gap: 4px; flex: 0 0 auto; margin-left: auto; }
+  .topbar .topbar-right .tb-btn { background: transparent; border-color: transparent; padding: 0 10px; gap: 7px; font-weight: 600; }
+  .topbar .topbar-right .tb-btn:hover { background: var(--hover); border-color: var(--border); }
+  .topbar .topbar-right .tb-btn span.lbl { display: inline !important; }
+  .topbar .topbar-right #tvBtn { background: color-mix(in srgb, #7c3aed 16%, transparent); border-color: color-mix(in srgb, #7c3aed 45%, transparent); }
+  .topbar .topbar-right .topbar-sep { display: block; margin: 0 6px; }
+  /* Order: named links, divider, icons, avatar */
+  #permBtn { order: 1; } .topbar .tb-chat { order: 2; } #tvBtn { order: 3; } #previewTabBtn { order: 4; }
+  .topbar .topbar-sep { order: 5; } #supportBtn { order: 6; } #soundBtn { order: 7; }
+  .topbar .fb-bell[title="Notifications"] { order: 8; } #themeBtn { order: 9; }
+  .topbar .user-chip { order: 10; } .topbar .logout-btn { order: 11; }
+  .topbar .topbar-right #supportBtn .lbl { display: none !important; }
+  .topbar #soundBtn, .topbar .fb-bell, .topbar .logout-btn { background: transparent; border-color: transparent; }
+  /* One theme icon instead of a two-part switch */
+  .topbar #themeBtn { background: transparent; border-color: transparent; }
+  html[data-theme="dark"] .topbar #themeBtn .ic-moon, html[data-theme="light"] .topbar #themeBtn .ic-sun { display: none; }
+  html[data-theme] .topbar #themeBtn svg { background: transparent; color: var(--text2); box-shadow: none; }
+  .topbar .user-chip { border-color: transparent; padding-right: 6px; gap: 6px; }
+  .topbar .user-chip .user-name { display: none; }
 }
 
-/* Below 1850px the header becomes two lines: logo and search, then all buttons */
-@media (min-width: 861px) and (max-width: 1850px) {
+/* Smaller laptops: shorter logo so everything stays on one line */
+@media (min-width: 861px) and (max-width: 1500px) {
+  .topbar .logo-sub, .topbar .ver-pill { display: none; }
+  .topbar .topbar-right .tb-btn { padding: 0 7px; }
+  .topbar .top-search kbd { display: none; }
+}
+
+@media (min-width: 861px) and (max-width: 1220px) {
+  .topbar .topbar-right .tb-btn:not(#supportBtn) > .ti { display: none; }
+}
+
+/* Narrow windows: links move to a second line */
+@media (min-width: 861px) and (max-width: 1140px) {
   .app { grid-template-rows: auto minmax(0, 1fr) auto; }
-  .topbar { flex-wrap: wrap; row-gap: 10px; padding-top: 10px; padding-bottom: 10px; }
-  .topbar .top-search { flex: 1 1 240px; max-width: none; }
-  .topbar .topbar-right { flex: 1 0 100%; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 0; }
+  .topbar { flex-wrap: wrap; row-gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+  .topbar .top-search { max-width: none; }
+  .topbar .topbar-right { flex: 1 0 100%; flex-wrap: wrap; justify-content: flex-end; }
 }
 
 /* Phones: app-like sizing */
