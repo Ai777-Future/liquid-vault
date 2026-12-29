@@ -4,28 +4,45 @@
 .main, .topbar, .topbar-right { min-width: 0; }
 .main img, .main pre, .main textarea, .main select { max-width: 100%; }
 
-/* Laptops: icon-only top bar so that no button is cut off */
-@media (max-width: 1600px) {
-  .topbar { gap: 10px; }
-  .topbar-right { gap: 6px; }
-  .topbar-right .tb-btn span.lbl { display: none; }
-  .topbar-right .tb-btn { padding: 0 11px; }
-  .top-search { flex: 1 1 140px; min-width: 0; }
+/* Desktop and laptop: every button shows its name */
+@media (min-width: 861px) {
+  .topbar .tb-btn span.lbl { display: inline !important; }
+  #soundBtn, .topbar .fb-bell[title="Notifications"], .topbar .logout-btn { width: auto; padding: 0 12px; gap: 6px; }
+  #soundBtn::after { content: "Sound"; }
+  .topbar .fb-bell[title="Notifications"]::after { content: "Alerts"; }
+  .topbar .logout-btn::after { content: "Log out"; }
+  #soundBtn::after, .topbar .fb-bell[title="Notifications"]::after, .topbar .logout-btn::after { font-size: 13px; font-weight: 600; }
 }
-@media (max-width: 1180px) {
-  .ver-pill, .user-chip > span:not(:first-child) { display: none; }
-}
-@media (min-width: 861px) and (max-width: 1060px) {
-  .topbar .logo { transform-origin: left; zoom: .8; }
+
+/* Below 1850px the header becomes two lines: logo and search, then all buttons */
+@media (min-width: 861px) and (max-width: 1850px) {
+  .app { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .topbar { flex-wrap: wrap; row-gap: 10px; padding-top: 10px; padding-bottom: 10px; }
+  .topbar .top-search { flex: 1 1 240px; max-width: none; }
+  .topbar .topbar-right { flex: 1 0 100%; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 0; }
 }
 
 /* Phones: app-like sizing */
 @media (max-width: 860px) {
   .topbar .tb-btn, .topbar .tb-icon { min-width: 40px; min-height: 40px; justify-content: center; }
   .sections-grid { grid-template-columns: minmax(0, 1fr); }
+  /* Small names under the phone header buttons */
+  #previewTabBtn, #searchBtn, .topbar .fb-bell[title="Notifications"] { display: inline-flex; flex-direction: column; align-items: center; min-width: 48px; min-height: 46px; gap: 2px; }
+  #previewTabBtn::after { content: "Preview"; }
+  #searchBtn::after { content: "Search"; }
+  .topbar .fb-bell[title="Notifications"]::after { content: "Alerts"; }
+  #previewTabBtn::after, #searchBtn::after, .topbar .fb-bell[title="Notifications"]::after { font-size: 10px; font-weight: 600; line-height: 1; }
   #lvPreview { padding: 12px 12px calc(16px + env(safe-area-inset-bottom, 0px)) !important; }
   #lvPreview .btn { min-height: 44px; flex: 1 1 auto; }
   #lvPreview h2 + .btn { flex: 0 0 auto; }
   #lvPreview textarea, #lvPreview input { font-size: 16px; }
   #pvFrame { height: 72dvh !important; }
+}
+
+/* Narrow phones: keep the full logo name visible */
+@media (max-width: 480px) {
+  .topbar { gap: 6px; padding-left: 10px; padding-right: 10px; }
+  .topbar .topbar-right { gap: 4px; }
+  .topbar .logo-icon, .topbar .logo img, .topbar .logo-mark, .topbar .logo > :first-child:not(:only-child) { display: none; }
+  #previewTabBtn, #searchBtn, .topbar .fb-bell[title="Notifications"] { min-width: 44px !important; padding: 0 4px; }
 }
