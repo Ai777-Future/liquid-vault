@@ -3,6 +3,33 @@ const LV_LIQUID = 'https://cdn.jsdelivr.net/npm/liquidjs@10.21.0/dist/liquid.bro
 
 // Runs inside the iframe
 function lvPreviewRuntime(code, css, store){
+  // Show errors on screen instead of a blank page
+  const report = msg => {
+    const d = document.createElement('div');
+    d.className = 'pv-error';
+    d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:#7f1d1d;color:#fff;padding:8px;font:12px monospace';
+    d.textContent = 'Preview error: ' + msg;
+    document.body.appendChild(d);
+  };
+  addEventListener('error', e => e.message && report(e.message));
+  // Things that theme scripts expect but a sandbox does not have
+  window.Shopify = { designMode: false, shop: 'preview', routes: { root: '/' }, currency: { active: 'USD' }, locale: 'en' };
+  ['localStorage', 'sessionStorage'].forEach(name => {
+    const m = {};
+    Object.defineProperty(window, name, { value: { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; }, clear(){} } });
+  });
+  if (!window.liquidjs) { report('The Liquid library did not load. Check your internet or ad blocker.'); return; }
+  // If nothing is visible after a few seconds, reveal elements stuck at opacity 0
+  const unhide = () => setTimeout(() => {
+    const all = [...document.querySelectorAll('#root *')];
+    const seen = all.some(el => (el.tagName === 'IMG' || [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) && !['STYLE', 'SCRIPT'].includes(el.tagName) && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+    if (seen) return;
+    all.forEach(el => {
+      const c = getComputedStyle(el);
+      if (c.opacity === '0') { el.style.setProperty('opacity', '1', 'important'); el.style.setProperty('transform', 'none', 'important'); }
+      if (c.visibility === 'hidden') el.style.setProperty('visibility', 'visible', 'important');
+    });
+  }, 3000);
   let schema = {};
   code = code.replace(/{%-?\s*schema\s*-?%}([\s\S]*?){%-?\s*endschema\s*-?%}/, (m, j) => { try { schema = JSON.parse(j); } catch (e) {} return ''; });
   const tag = (name, html) => { code = code.replace(new RegExp('{%-?\\s*' + name + '\\b[\\s\\S]*?-?%}', 'g'), () => html); };
@@ -53,6 +80,7 @@ function lvPreviewRuntime(code, css, store){
       if (!el.src) run(i + 1);
     };
     run(0);
+    unhide();
   }).catch(e => { document.getElementById('root').textContent = 'Preview not possible: ' + e.message; });
 }
 
