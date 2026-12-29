@@ -47,35 +47,114 @@ function lvStoreSection(text, code){
   return Object.values(json.sections).sort((a, b) => score(b) - score(a))[0];
 }
 
-function lvPreview(){
-  const s = viewingSection;
-  if (!s || !s.code) { showToast('No code to preview', 'warn'); return; }
-  const arg = v => JSON.stringify(v || '').replace(/</g, '\\u003c');
-  const build = store => '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;font-family:sans-serif;background:#fff;color:#111"><div id="root"></div>'
-    + '<script src="' + LV_LIQUID + '"><\/script><script>(' + lvPreviewRuntime + ')(' + arg(s.code) + ',' + arg(s.css) + ',' + JSON.stringify(store || null).replace(/</g, '\\u003c') + ')<\/script>';
-  const wrap = document.createElement('div');
-  wrap.id = 'lvPreview';
-  wrap.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#0b1020;display:flex;flex-direction:column;align-items:center';
-  wrap.innerHTML = '<div style="display:flex;gap:8px;padding:10px;align-items:center;flex-wrap:wrap;justify-content:center;color:#fff;font-size:13px">'
-    + '<button class="btn btn-ghost" data-w="100%">Desktop</button><button class="btn btn-ghost" data-w="390px">Mobile</button>'
-    + '<button class="btn btn-ghost" data-act="settings">Store settings</button><button class="btn btn-ghost" data-w="">Close</button><span>Approximate preview with sample data</span></div>';
-  const frame = document.createElement('iframe');
-  frame.setAttribute('sandbox', 'allow-scripts');
-  frame.style.cssText = 'flex:1;width:100%;max-width:100%;border:0;background:#fff';
-  frame.srcdoc = build();
-  const panel = document.createElement('div');
-  panel.style.cssText = 'display:none;width:min(720px,94%);padding-bottom:10px;gap:8px;flex-direction:column';
-  panel.innerHTML = '<textarea class="form-input" rows="7" placeholder="Paste this section from your theme: templates/index.json"></textarea><button class="btn btn-ghost" data-act="apply">Apply</button>';
-  wrap.append(panel, frame);
-  wrap.addEventListener('click', e => {
+// The Preview tab: upload index.json, add a section, see the estimate
+function lvOpenPreview(){
+  document.getElementById('lvPreview')?.remove();
+  const page = document.createElement('div');
+  page.id = 'lvPreview';
+  page.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#0b1020;color:#fff;overflow:auto;padding:16px;font-size:14px';
+  page.innerHTML = '<div style="max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:10px">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center"><h2>Section Preview</h2><button class="btn btn-ghost" data-act="close">Close</button></div>'
+    + '<div>This is an <b>estimated preview</b>. Theme fonts, global CSS, store images and products are not included.</div>'
+    + '<label id="pvStep1">1. Upload your theme\u2019s index.json (Shopify Admin \u2192 Themes \u2192 Edit code \u2192 templates)<br><input type="file" id="pvFile" accept=".json"></label>'
+    + '<div id="pvStep2">2. Add a section: pick a saved one or paste its code<select class="form-input" id="pvPick"><option value="">Paste code below</option></select><textarea class="form-input" id="pvCode" rows="8" placeholder="Section Liquid code"></textarea></div>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" id="pvShow" data-act="show">Show preview</button><button class="btn btn-ghost" data-w="100%">Desktop</button><button class="btn btn-ghost" data-w="390px">Mobile</button></div>'
+    + '<iframe id="pvFrame" sandbox="allow-scripts" style="display:none;width:100%;max-width:100%;height:75vh;border:0;background:#fff;align-self:center"></iframe></div>';
+  document.body.appendChild(page);
+  const $ = id => page.querySelector('#' + id);
+  let json = '', css = '';
+  sections.forEach(x => $('pvPick').add(new Option(x.name, x.id)));
+  $('pvFile').onchange = async e => { json = e.target.files[0] ? await e.target.files[0].text() : ''; };
+  $('pvCode').oninput = () => { css = ''; };
+  $('pvPick').onchange = async e => {
+    const id = e.target.value;
+    if (!id) return;
+    if (!(await lvNeedCode(id))) { showToast('Could not load the code', 'error'); return; }
+    const x = sections.find(y => y.id === id);
+    $('pvCode').value = x.code; css = x.css || '';
+  };
+  page.onclick = e => {
     const { w, act } = e.target.dataset;
-    if (act === 'settings') panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
-    if (act === 'apply') {
-      try { frame.srcdoc = build(lvStoreSection(panel.querySelector('textarea').value, s.code)); panel.style.display = 'none'; }
-      catch (err) { showToast('This is not valid JSON', 'error'); }
-    }
-    if (w === undefined) return;
-    if (w) frame.style.width = w; else wrap.remove();
-  });
-  document.body.appendChild(wrap);
+    if (act === 'close') page.remove();
+    if (w) $('pvFrame').style.width = w;
+    if (act !== 'show') return;
+    const code = $('pvCode').value;
+    if (!json) { showToast('Please upload your index.json first', 'warn'); return; }
+    if (!code.trim()) { showToast('Please add a section first', 'warn'); return; }
+    let store;
+    try { store = lvStoreSection(json, code); } catch (err) { showToast('This index.json is not valid', 'error'); return; }
+    const arg = v => JSON.stringify(v || '').replace(/</g, '\\u003c');
+    $('pvFrame').srcdoc = '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;font-family:sans-serif;background:#fff;color:#111"><div id="root"></div>'
+      + '<script src="' + LV_LIQUID + '"><\/script><script>(' + lvPreviewRuntime + ')(' + arg(code) + ',' + arg(css) + ',' + arg(store) + ')<\/script>';
+    $('pvFrame').style.display = 'block';
+  };
+}
+
+// First-visit tutorial: highlights one button at a time
+const LV_TOUR = [
+  ['#previewTabBtn', 'Preview', 'Check how a section looks. Upload index.json there first, then add the section.'],
+  ['#addSectionBtn', 'Add Section', 'Click here to save a new section with its code and screenshot.'],
+  ['#publicLibBtn', 'Public Library', 'Browse and copy sections shared by others.'],
+  ['.tb-chat', 'Team Chat', 'Chat with your team and send them sections.']
+];
+function lvTour(){
+  const steps = LV_TOUR.filter(t => document.querySelector(t[0])?.offsetParent);
+  if (!steps.length) return;
+  const spot = document.createElement('div'), card = document.createElement('div');
+  spot.style.cssText = 'position:fixed;z-index:100001;border:2px solid #60a5fa;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.72);transition:all .4s';
+  card.style.cssText = 'position:fixed;z-index:100002;width:270px;background:#111827;color:#fff;border-radius:12px;padding:14px;font-size:13px;line-height:1.5';
+  document.body.append(spot, card);
+  let n = 0;
+  const end = () => { spot.remove(); card.remove(); };
+  const draw = () => {
+    const [sel, title, text] = steps[n];
+    const el = document.querySelector(sel);
+    el.scrollIntoView({ block: 'nearest' });
+    const r = el.getBoundingClientRect();
+    Object.assign(spot.style, { left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px' });
+    card.innerHTML = '<b>' + (n + 1) + '/' + steps.length + ' \u00b7 ' + title + '</b><p>' + text + '</p><button class="btn btn-ghost">Skip</button> <button class="btn btn-primary">' + (n === steps.length - 1 ? 'Done' : 'Next') + '</button>';
+    card.style.left = Math.max(8, Math.min(r.left, innerWidth - 280)) + 'px';
+    card.style.top = (r.bottom + 190 > innerHeight ? Math.max(8, r.top - 185) : r.bottom + 14) + 'px';
+    const [skip, next] = card.querySelectorAll('button');
+    skip.onclick = end;
+    next.onclick = () => { if (++n < steps.length) draw(); else end(); };
+  };
+  draw();
+}
+
+// Starts the tutorial once, after the app is visible
+let lvTourTicks = 0;
+const lvTourWait = setInterval(() => {
+  const app = document.getElementById('mainApp');
+  // Wait until the app is open and any popup has stayed closed for a few seconds
+  const popup = document.querySelector('#pkPromo.on');
+  if (!app || getComputedStyle(app).display === 'none' || popup) { lvTourTicks = 0; return; }
+  if (++lvTourTicks < 6) return;
+  clearInterval(lvTourWait);
+  lvTourStart();
+}, 500);
+
+// Shows the tutorial once per day per user, unless an admin has turned it off
+async function lvTourStart(){
+  if (!(await lvTourEnabled())) return;
+  const key = 'lvTourDay:' + currentUser.id, today = new Date().toDateString();
+  try {
+    if (localStorage.getItem(key) === today) return;
+    localStorage.setItem(key, today);
+  } catch (e) {}
+  lvTour();
+}
+
+async function lvTourEnabled(){
+  const { data } = await sb.from('app_settings').select('tour_enabled').eq('id', 1).maybeSingle();
+  return !data || data.tour_enabled !== false;
+}
+
+// Admin switch: applies to every user
+async function lvToggleTour(){
+  const next = !(await lvTourEnabled());
+  if (!confirm('Turn the tutorial ' + (next ? 'ON' : 'OFF') + ' for all users?')) return;
+  const { data, error } = await sb.from('app_settings').update({ tour_enabled: next }).eq('id', 1).select('id');
+  if (error || !data?.length) { showToast('Could not change the tutorial setting', 'error'); return; }
+  showToast('Tutorial is now ' + (next ? 'ON' : 'OFF'));
 }
